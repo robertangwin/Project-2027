@@ -17,7 +17,7 @@
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 var(--font); }
-body { min-height: 100dvh; overscroll-behavior-y: none; }
+body { min-height: 100vh; min-height: 100dvh; overscroll-behavior-y: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
 a { color: var(--accent2); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
@@ -26,7 +26,7 @@ a { color: var(--accent2); }
 :root[data-motion="reduce"] * { animation: none !important; transition: none !important; }
 
 /* ---------- Shell ---------- */
-#app { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; min-height: 100dvh; }
+#app { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; min-height: 100dvh; }
 .topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px; padding: calc(10px + var(--safe-t)) 16px 10px; background: linear-gradient(var(--bg) 70%, transparent); backdrop-filter: blur(8px); }
 .brand { font-family: var(--font-head); letter-spacing: .14em; text-transform: uppercase; font-size: 13px; color: var(--muted); }
 .brand b { color: var(--accent); font-weight: 700; }
@@ -147,7 +147,7 @@ input[type=checkbox].tog:checked::after { left: 23px; }
 .togrow:last-child { border-bottom: 0; }
 
 /* ---------- Sheet / toast ---------- */
-.scrim { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 50; display: flex; align-items: flex-end; justify-content: center; animation: fade .15s ease; }
+.scrim { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(0,0,0,.6); z-index: 50; display: flex; align-items: flex-end; justify-content: center; animation: fade .15s ease; }
 .sheet { width: 100%; max-width: 640px; max-height: 92dvh; overflow: auto; background: var(--panel); border: 1px solid var(--line2); border-bottom: 0; border-radius: 20px 20px 0 0; padding: 8px 16px calc(20px + var(--safe-b)); animation: up .22s cubic-bezier(.2,.8,.2,1); }
 @media (min-width: 700px) { .scrim { align-items: center; } .sheet { border-radius: 20px; border-bottom: 1px solid var(--line2); } }
 .sheet .grab { width: 42px; height: 5px; border-radius: 9px; background: var(--line2); margin: 4px auto 10px; }
@@ -172,7 +172,7 @@ input[type=checkbox].tog:checked::after { left: 23px; }
 /* ---------- Visuals ---------- */
 .ring { position: relative; width: 112px; height: 112px; flex: none; }
 .ring svg { transform: rotate(-90deg); }
-.ring .c { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+.ring .c { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; text-align: center; }
 .bottle { position: relative; width: 96px; height: 200px; border: 3px solid var(--line2); border-radius: 18px 18px 22px 22px; overflow: hidden; background: var(--bg2); flex: none; }
 .bottle::before { content: ""; position: absolute; top: -14px; left: 30px; width: 30px; height: 14px; border: 3px solid var(--line2); border-bottom: 0; border-radius: 6px 6px 0 0; }
 .bottle .fill { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(#59c3ff, #1e7fd1); transition: height .6s cubic-bezier(.2,.8,.2,1); }
@@ -199,3 +199,10 @@ table.t td.n, table.t th.n { text-align: right; font-family: var(--mono); }
 .trophy.got .ic { filter: none; }
 .photo { width: 72px; height: 72px; border-radius: 10px; object-fit: cover; border: 1px solid var(--line); }
 .kbd { font-family: var(--mono); font-size: 12px; border: 1px solid var(--line2); border-radius: 5px; padding: 0 5px; }
+
+/* Older Safari (iPadOS 13 / iOS 14.0) without flexbox gap: approximate it with margins. */
+.no-flexgap .row > * + *, .no-flexgap .item > * + *, .no-flexgap .chips > *, .no-flexgap .topbar > * + * { margin-left: 8px; }
+.no-flexgap .chips > * { margin-bottom: 6px; }
+.no-flexgap .col > * + *, .no-flexgap .sheet .actions > * + * { margin-top: 6px; }
+.no-flexgap .sheet .actions > * + * { margin-top: 0; margin-left: 8px; }
+.no-flexgap .seg > * + * { margin-left: 3px; }
