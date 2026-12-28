@@ -11,7 +11,7 @@ import * as C from '../js/core/calc.js';
 import { makeSnapshot, validateSnapshot, previewImport, toCSV } from '../js/core/backup.js';
 import { message, contextFor } from '../js/core/coach.js';
 // Weekly childcare pattern used by the owner preset (kept out of public defaults).
-const preset = { settings: { week: { mon: 'home', tue: 'home', wed: 'kindyFull', thu: 'kindyFull', fri: 'kindyShort', sat: 'home', sun: 'home' } } };
+const preset = { settings: { campaignStart: '2026-12-11', week: { mon: 'home', tue: 'home', wed: 'kindyFull', thu: 'kindyFull', fri: 'kindyShort', sat: 'home', sun: 'home' } } };
 
 async function mk(nowIso = '2026-12-11T20:00:00+10:30', { withPreset = true } = {}) {
   let now = Date.parse(nowIso);
@@ -25,9 +25,10 @@ async function mk(nowIso = '2026-12-11T20:00:00+10:30', { withPreset = true } = 
 // ---- 1. Fresh install ----
 test('fresh install: baseline settings, no fake data, campaign day correct', async () => {
   const { store } = await mk('2026-12-11T20:00:00+10:30', { withPreset: false });
-  assert.equal(store.settings.campaignStart, '2026-12-11');
+  assert.equal(store.settings.campaignStart, '2027-01-01');
   assert.equal(store.today(), '2026-12-11');
-  assert.equal(T.campaignDay(store.settings.campaignStart, store.today()), 1);
+  assert.ok(T.campaignDay(store.settings.campaignStart, store.today()) < 1, 'before 1 Jan = training day');
+  assert.equal(T.campaignDay('2027-01-01', '2027-01-01'), 1);
   assert.equal(store.all('transactions').length, 0);
   assert.equal(store.all('occurrences').length, 0);
   assert.equal(store.all('xpEvents').length, 0);
@@ -364,4 +365,45 @@ test('first day: blocks before first open are N/A, not missed; not-yet-due perio
   const monthly = occ.filter((o) => o.kind === 'task' && o.due > '2026-12-11');
   assert.ok(monthly.length > 0);
   assert.ok(st.eligible < occ.length - monthly.length + 1, 'not-yet-due periodic tasks not in denominator');
+});
+
+test('training days: XP before Day 1 recorded but excluded from rank/trophies by default', async () => {
+  const { a, store, setNow } = await mk('2026-12-28T09:00:00+10:30', { withPreset: false });
+  await a.addFluid(2600);
+  const ev = store.all('xpEvents');
+  assert.equal(ev[0].training, true);
+  const X = await import('../js/core/xp.js');
+  assert.equal(X.lifetimeXp(ev), 0);
+  assert.equal(X.trainingXp(ev), 30);
+  assert.equal(X.allXp(ev), 30);
+  setNow('2027-01-01T09:00:00+10:30');
+  await a.addFluid(2600);
+  assert.equal(X.lifetimeXp(store.all('xpEvents')), 30, 'Day 1 XP counts');
+  await store.saveSettings({ countTrainingXp: true });
+  assert.equal(X.lifetimeXp(store.all('xpEvents')), 60, 'toggle counts training XP');
+});
+
+test('migration: old 11 Dec start moves to 1 Jan once, with new review dates', async () => {
+  const ad = new MemoryAdapter(); await ad.open();
+  await ad.setKV('settings', { campaignStart: '2026-12-11', firstUseDate: '2026-12-11', reviewDates: [{ date: '2026-12-20', label: 'First review' }] });
+  const s = new Store(ad, { now: () => Date.parse('2026-12-28T09:00:00+10:30') }); await s.init();
+  assert.equal(s.settings.campaignStart, '2027-01-01');
+  assert.equal(s.settings.reviewDates[0].date, '2027-01-10');
+  assert.equal(T.daysBetween('2027-01-01', s.settings.reviewDates[1].date), 30);
+  assert.equal(T.daysBetween('2027-01-01', s.settings.reviewDates[2].date), 100);
+  await s.saveSettings({ campaignStart: '2026-12-11' }); // owner deliberately sets it back
+  const s2 = new Store(ad, { now: () => Date.now() }); await s2.init();
+  assert.equal(s2.settings.campaignStart, '2026-12-11', 'migration runs only once');
+});
+
+test('calendar export: weekly recurring events with alerts, Adelaide timezone', async () => {
+  const { store } = await mk('2026-12-28T09:00:00+10:30');
+  const { buildIcs } = await import('../js/core/ics.js');
+  const { text, count } = buildIcs(store.settings, { mode: 'key', startDate: '2027-01-01' });
+  assert.ok(count > 20);
+  assert.match(text, /BEGIN:VTIMEZONE\r\nTZID:Australia\/Adelaide/);
+  assert.match(text, /DTSTART;TZID=Australia\/Adelaide:20270106T082000\r\nDTEND;TZID=Australia\/Adelaide:20270106T090000\r\nRRULE:FREQ=WEEKLY;BYDAY=WE/, 'Wed drop-off');
+  assert.equal((text.match(/BEGIN:VEVENT/g) || []).length, (text.match(/BEGIN:VALARM/g) || []).length);
+  const neutral = buildIcs(store.settings, { mode: 'all', neutral: true, startDate: '2027-01-01' }).text;
+  assert.ok(!/fuck/i.test(neutral));
 });

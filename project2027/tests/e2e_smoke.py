@@ -19,7 +19,7 @@ BASE = f'http://127.0.0.1:{port}/{NAME}/'
 ROUTES = ['today', 'health/hydration', 'health/fasting', 'health/nutrition', 'health/training', 'health/body', 'health/sleep', 'health/activity', 'health/habits',
           'work/finance', 'work/cars', 'work/business', 'work/study', 'work/projects',
           'life/family', 'life/relationship', 'life/household', 'life/pets', 'life/calendar', 'life/inbox', 'life/goals',
-          'progress/overview', 'progress/achievements', 'progress/stats', 'progress/reviews', 'progress/rewards',
+          'progress/overview', 'progress/achievements', 'progress/stats', 'progress/reviews', 'progress/logs', 'progress/rewards',
           'settings/profile', 'settings/schedule', 'settings/evening', 'settings/health', 'settings/training', 'settings/commander', 'settings/xp', 'settings/household', 'settings/appearance', 'settings/data', 'settings/about']
 
 errors, fails = [], []
