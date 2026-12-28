@@ -6,6 +6,7 @@ import { makeSnapshot, validateSnapshot, previewImport, migrateSnapshot, toCSV, 
 import { deepMerge, uid } from '../../core/store.js';
 import { message, speak } from '../../core/coach.js';
 import { eveningCapacity, labelFor } from '../../core/schedule.js';
+import { buildIcs } from '../../core/ics.js';
 
 const TABS = [['profile', 'Profile'], ['schedule', 'Schedule'], ['evening', 'Evening'], ['health', 'Health'], ['training', 'Training'], ['commander', 'Commander'], ['xp', 'XP'], ['household', 'Planning'], ['appearance', 'Display'], ['data', 'Data'], ['about', 'About']];
 export function settingsView(root) {
@@ -27,7 +28,7 @@ function profile(root) {
     { key: 'sex', label: 'Sex (for optional resting-energy estimate)', type: 'select', options: [['male', 'Male'], ['female', 'Female']] }, { key: 'waistCm', label: 'Starting waist (cm)', type: 'number' }, { key: 'targetWeightKg', label: 'Final target weight (optional, unset by default)', type: 'number' },
     { key: 'fitnessGoal', label: 'Fitness goal', type: 'textarea' }, { key: 'trainingBackground', label: 'Training background', type: 'text' }, { key: 'partnerName', label: 'Partner name (optional)', type: 'text' },
   ], { ownerName: S.ownerName, ...P }, async (v) => { const { ownerName, ...p } = v; await app.store.saveSettings((s) => { s.ownerName = ownerName; Object.assign(s.profile, p); return s; }); toast('Saved'); }, 'Ages are baseline information, not birthdates. Unknowns stay unset.'));
-  root.append(formCard('Campaign', [{ key: 'campaignName', label: 'Campaign name', type: 'text' }, { key: 'campaignStart', label: 'Campaign start (Day 1)', type: 'date', required: true }, { key: 'tagline', label: 'Tagline', type: 'text' }, { key: 'taglineClean', label: 'Tagline (clean version)', type: 'text' }, { key: 'business', label: 'Business name', type: 'text' }, { key: 'printers', label: 'Printer names (comma separated)', type: 'text' }, { key: 'degreeComplete', label: 'Degree completed (Scholar)', type: 'toggle' }, { key: 'faithEnabled', label: 'Show optional faith / reflection prompts', type: 'toggle' }, { key: 'faithLabel', label: 'Label (e.g. prayer, reflection, journaling)', type: 'text' }],
+  root.append(formCard('Campaign', [{ key: 'campaignName', label: 'Campaign name', type: 'text' }, { key: 'campaignStart', label: 'Campaign start (Day 1) — earlier days are training days', type: 'date', required: true }, { key: 'tagline', label: 'Tagline', type: 'text' }, { key: 'taglineClean', label: 'Tagline (clean version)', type: 'text' }, { key: 'business', label: 'Business name', type: 'text' }, { key: 'printers', label: 'Printer names (comma separated)', type: 'text' }, { key: 'degreeComplete', label: 'Degree completed (Scholar)', type: 'toggle' }, { key: 'faithEnabled', label: 'Show optional faith / reflection prompts', type: 'toggle' }, { key: 'faithLabel', label: 'Label (e.g. prayer, reflection, journaling)', type: 'text' }],
     { ...S, business: S.labels.business, printers: (S.labels.printers || []).join(', '), faithEnabled: S.faith.enabled, faithLabel: S.faith.label },
     async (v) => { await app.store.saveSettings((s) => { Object.assign(s, { campaignName: v.campaignName, campaignStart: v.campaignStart, tagline: v.tagline, taglineClean: v.taglineClean, degreeComplete: v.degreeComplete }); s.labels.business = v.business || 'Business'; s.labels.printers = (v.printers || '').split(',').map((x) => x.trim()).filter(Boolean); s.faith = { enabled: v.faithEnabled, label: v.faithLabel || 'reflection' }; return s; }); await app.actions.checkAchievements(); toast('Saved'); }));
 }
@@ -141,6 +142,19 @@ function commander(root) {
     h('label', { class: 'togrow' }, h('span', null, 'Block start reminders'), h('input', { type: 'checkbox', class: 'tog', checked: S.notifications.blockStart, onchange: (e) => save({ notifications: { blockStart: e.target.checked } }) })),
     h('label', { class: 'togrow' }, h('span', null, 'Hydration cues'), h('input', { type: 'checkbox', class: 'tog', checked: S.notifications.hydration, onchange: (e) => save({ notifications: { hydration: e.target.checked } }) })),
     h('div', { class: 'small muted' }, `Permission: ${'Notification' in window ? Notification.permission : 'unsupported'}`)));
+  root.append(icsCard());
+}
+
+function icsCard() {
+  const S = app.settings;
+  const mode = h('select', null, h('option', { value: 'key' }, 'Key moments (wake, cardio, drop-off/pickup, meals, training, evening mission, wind-down)'), h('option', { value: 'all' }, 'Every block'));
+  const alert = h('select', null, [0, 5, 10, 15].map((m) => h('option', { value: m }, m ? `${m} min before` : 'At start time')));
+  const neutral = h('input', { type: 'checkbox', class: 'tog', checked: S.notifications.neutral });
+  return h('div', { class: 'card hero' }, h('h3', null, 'Reliable alerts: add your plan to iPhone Calendar'),
+    h('p', { class: 'small muted' }, 'iOS Calendar alerts fire even when this app is closed. This creates weekly repeating events for your current plan. Nothing is uploaded — the file is made on this device.'),
+    h('label', { class: 'field' }, h('span', null, 'Which blocks'), mode), h('label', { class: 'field' }, h('span', null, 'Alert'), alert), h('label', { class: 'togrow' }, h('span', null, 'Neutral titles (for lock screen)'), neutral),
+    h('button', { class: 'btn primary block', onclick: () => { const start = app.today > S.campaignStart ? app.today : S.campaignStart; const { text, count } = buildIcs(S, { mode: mode.value, alertMin: Number(alert.value), neutral: neutral.checked, startDate: start }); download(`project2027-schedule-${start}.ics`, text, 'text/calendar'); toast(`${count} weekly events exported. Open the file and choose "Add All".`, { ms: 6000 }); } }, '📅 Export to Calendar (.ics)'),
+    h('p', { class: 'tiny dim' }, 'Tip: create a calendar called "P2027" first and add the events to it, so you can delete and re-import cleanly after changing your schedule. Calendar events don\'t update by themselves when you edit the plan.'));
 }
 
 function xp(root) {
@@ -149,6 +163,7 @@ function xp(root) {
   root.append(h('div', { class: 'card' }, h('h3', null, 'XP values'), h('p', { class: 'small muted' }, 'Edits apply to future awards; existing ledger entries are not re-awarded retroactively.'),
     h('div', { class: 'tablewrap' }, h('table', { class: 't' }, h('tr', null, h('th', null, 'Action'), h('th', null, 'Attribute'), h('th', { class: 'n' }, 'XP')),
       Object.entries(rules).map(([k, r]) => h('tr', null, h('td', null, r.label), h('td', null, h('select', { style: { minHeight: '36px' }, onchange: (e) => { r.attr = e.target.value; } }, ['strength', 'health', 'wealth', 'knowledge', 'discipline', 'fatherhood', 'relationship', 'environment'].map((a) => h('option', { selected: r.attr === a }, a)))), h('td', { class: 'n' }, h('input', { type: 'number', value: r.xp, style: { width: '80px', minHeight: '36px' }, oninput: (e) => { r.xp = Number(e.target.value) || 0; } })))))),
+    h('label', { class: 'togrow' }, h('span', null, 'Count training-day XP (before Day 1) toward rank & trophies'), h('input', { type: 'checkbox', class: 'tog', checked: !!S.countTrainingXp, onchange: (e) => save({ countTrainingXp: e.target.checked }) })),
     h('label', { class: 'field', style: { marginTop: '10px' } }, h('span', null, 'XP per level'), h('input', { type: 'number', id: 'lvxp', value: S.levelXp })),
     h('button', { class: 'btn primary', onclick: () => app.store.saveSettings((s) => { s.xpRules = rules; s.levelXp = Math.max(100, Number(document.getElementById('lvxp').value) || 1000); return s; }).then(() => toast('Saved')) }, 'Save')));
 }

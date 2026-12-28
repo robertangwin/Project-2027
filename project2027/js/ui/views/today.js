@@ -3,7 +3,9 @@ import { app } from '../ctx.js';
 import { CATEGORIES, MISSION_TYPES } from '../../core/defaults.js';
 import { localMinutes, localTime, fmtDateLong, campaignDay, fmtClock, toMin, fromMin, addDays, fmtDuration, daysBetween } from '../../core/time.js';
 import { STATUS, fitTasks, eveningCapacity, labelFor, independentPlay } from '../../core/schedule.js';
-import { lifetimeXp, levelFor, rankFor, xpOnDate } from '../../core/xp.js';
+import { lifetimeXp, levelFor, rankFor, xpOnDate, allXp, trainingXp } from '../../core/xp.js';
+import { taskFields, taskToForm, formToTask } from './life.js';
+import { editRecord } from '../crud.js';
 import { message, contextFor, speak } from '../../core/coach.js';
 import { fluidTotals } from '../../core/calc.js';
 import { hydrationCard, fastingCard } from './health.js';
@@ -50,13 +52,14 @@ export async function todayView(root) {
   root.append(
     h('div', { class: 'card hero' },
       h('div', { class: 'row between' },
-        h('div', null,
+        h('div', { class: 'grow' },
           h('div', { class: 'label' }, fmtDateLong(date), ' · ', clockEl),
-          h('div', { class: 'huge', style: { margin: '6px 0 2px' } }, day >= 1 ? `DAY ${day}` : `T−${1 - day}`),
+          h('div', { class: 'huge', style: { margin: '6px 0 2px', fontSize: day >= 1 ? null : 'clamp(28px, 9vw, 44px)' } }, day >= 1 ? `DAY ${day}` : 'TRAINING'),
+          day < 1 ? h('div', { class: 'small acc', style: { fontFamily: 'var(--font-head)', letterSpacing: '.1em' } }, `T−${1 - day} TO DAY 1 · ${S.campaignStart}`) : null,
           h('div', { class: 'small muted' }, plan.tplName, plan.flags?.earlyWake ? ' · early wake' : '', plan.flags?.illness ? ' · illness' : '', plan.flags?.recovery ? ' · recovery' : ''),
           h('div', { class: 'row wrap', style: { marginTop: '8px', gap: '6px' } },
             h('span', { class: 'pill acc' }, `${rank} · L${level}`),
-            h('span', { class: 'pill' }, `+${xpOnDate(events, date)} XP today`),
+            h('span', { class: 'pill' }, day < 1 ? `+${xpOnDate(events.map((e) => ({ ...e, training: false })), date)} training XP` : `+${xpOnDate(events, date)} XP today`),
             h('span', { class: 'pill' }, bedMs > 0 ? `${fmtDuration(bedMs)} to lights out` : 'Lights out'))),
         ring(stats.pct, stats.pct == null ? 'N/A' : `${Math.round(stats.pct)}%`, `${stats.complete}/${stats.eligible} done`)),
     ),
@@ -161,9 +164,9 @@ export function occRow(o, b, nowMin) {
   const check = h('button', { class: 'check', role: 'checkbox', 'aria-checked': done ? 'true' : resolved ? 'mixed' : 'false', 'aria-label': `${done ? 'Uncheck' : 'Complete'} ${o.title}`, onclick: async (e) => {
     if (o.workout && !done) { app.go('health/training'); return; }
     if (o.mission && !done && !['date', 'gaming', 'recovery', 'prep'].includes(o.mission) && o.mission !== 'pending') { missionSheet(o); return; }
-    const before = lifetimeXp(app.store.all('xpEvents'));
+    const before = allXp(app.store.all('xpEvents'));
     await app.actions.toggle(o.id);
-    const gain = lifetimeXp(app.store.all('xpEvents')) - before;
+    const gain = allXp(app.store.all('xpEvents')) - before;
     if (gain > 0) { xpFloat(gain, e.clientX, e.clientY); beep('xp', app.settings.commander.sound); } else if (!done) beep('ok', app.settings.commander.sound);
   } }, done ? '✓' : resolved ? '–' : '');
   return h('div', { class: `item ${done || resolved ? 'done' : ''} ${isNow ? 'now' : ''} ${past ? 'past' : ''}` },
@@ -192,9 +195,9 @@ function taskRow(t, fit) {
   return h('div', { class: `item ${done || resolved ? 'done' : ''}` },
     h('button', { class: 'check', role: 'checkbox', 'aria-checked': done ? 'true' : resolved ? 'mixed' : 'false', 'aria-label': `Complete ${tpl.title}`, onclick: async (e) => {
       if (!o) { await app.actions.ensureDay(app.today); }
-      const before = lifetimeXp(app.store.all('xpEvents'));
+      const before = allXp(app.store.all('xpEvents'));
       await app.actions.toggle(t.occId);
-      const gain = lifetimeXp(app.store.all('xpEvents')) - before;
+      const gain = allXp(app.store.all('xpEvents')) - before;
       if (gain > 0) xpFloat(gain, e.clientX, e.clientY);
       await app.store.patch('taskTemplates', tpl.id, { lastDone: done ? tpl.lastDone || null : app.today });
     } }, done ? '✓' : resolved ? '–' : ''),
@@ -219,7 +222,9 @@ export function occMenu(o) {
       h('button', { class: 'btn', onclick: async () => { await set('na')(); m.close(); } }, 'Not applicable'),
       h('button', { class: 'btn', onclick: async () => { await set('scheduled')(); m.close(); } }, 'Reset'),
       h('button', { class: 'btn', onclick: () => { m.close(); rescheduleSheet(o, reasonInput.value); } }, '↪ Reschedule'),
-      o.kind === 'block' ? h('button', { class: 'btn', onclick: () => { m.close(); editBlockToday(o); } }, '✎ Edit today only') : null),
+      o.kind === 'block' ? h('button', { class: 'btn', onclick: () => { m.close(); editBlockToday(o); } }, '✎ Edit today only') : null,
+      o.kind === 'block' ? h('button', { class: 'btn', onclick: () => { m.close(); editBlockTemplate(o); } }, '✎ Edit for all future days') : null,
+      o.kind === 'task' && app.store.get('taskTemplates', o.sourceId) ? h('button', { class: 'btn', onclick: () => { m.close(); editRecord('taskTemplates', taskFields(), taskToForm(app.store.get('taskTemplates', o.sourceId)), { title: 'Edit task (all future)', transform: formToTask }); } }, '✎ Edit task') : null),
     h('p', { class: 'tiny dim' }, 'Excused, rescheduled and N/A items are removed from today\'s denominator with the reason kept. Skips count as missed.'));
   const m = sheet(o.title, body);
 }
@@ -237,6 +242,21 @@ function editBlockToday(o) {
     await app.actions.setOverride(date, { blockEdits: { ...(ov.blockEdits || {}), [o.sourceId]: v } });
   }, { extra: h('p', { class: 'small muted' }, 'Changes apply to this date only; future recurrence templates are unchanged. Edit templates in Settings → Schedule.'),
     onDelete: async () => { const ov = app.actions.override(date) || {}; await app.actions.setOverride(date, { removedBlocks: [...(ov.removedBlocks || []), o.sourceId] }); await app.store.remove('occurrences', o.id); } });
+}
+
+/** Edit the underlying template block (affects every future day using that template). */
+function editBlockTemplate(o) {
+  const S = app.settings;
+  const tplKey = Object.keys(S.templates).find((k) => S.templates[k].blocks.some((b) => b.id === o.sourceId));
+  if (!tplKey) { toast(o.sourceId.startsWith('e_') ? 'Evening blocks follow Settings → Evening and the bedtimes in Settings → Schedule.' : 'This block was added for one day only — use "Edit today only".', { ms: 5000 }); return; }
+  const b = S.templates[tplKey].blocks.find((x) => x.id === o.sourceId);
+  const fields = [{ key: 'title', label: 'Title', type: 'text', required: true }, { key: 'start', label: 'Start', type: 'time', required: true }, { key: 'end', label: 'End', type: 'time', required: true }, { key: 'cat', label: 'Category', type: 'select', options: Object.entries(CATEGORIES).map(([k, v]) => [k, v.label]) }, { key: 'essential', label: 'Essential (kept on early-wake days)', type: 'toggle' }];
+  formSheet(`Edit "${S.templates[tplKey].name}" template`, fields, b, async (v) => {
+    if (toMin(v.end) < toMin(v.start)) { toast('End is before start'); return; }
+    await app.store.saveSettings((s) => { const blk = s.templates[tplKey].blocks.find((x) => x.id === o.sourceId); Object.assign(blk, v); s.templates[tplKey].blocks.sort((a, c) => toMin(a.start) - toMin(c.start)); return s; });
+    toast('Template updated for all future days. Completed history is unchanged.');
+  }, { extra: h('p', { class: 'small muted' }, `Changes every day that uses the ${S.templates[tplKey].name} template.`),
+    onDelete: async () => { await app.store.saveSettings((s) => { s.templates[tplKey].blocks = s.templates[tplKey].blocks.filter((x) => x.id !== o.sourceId); return s; }); } });
 }
 
 function addBlockSheet(date) {

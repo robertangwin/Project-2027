@@ -18,7 +18,7 @@ export function lifeView(root) {
 const childOpts = () => [['both', 'Both boys / together'], ...(app.settings.profile.children || []).map((c) => [c.id, c.name || 'Child'])];
 
 // ================= FAMILY =================
-const CHECK = [['breakfast', 'Breakfast connection'], ['childled', 'Undistracted child-led play (~60 min across day)'], ['learning', 'Guided learning (~20–30 min)'], ['individual', 'Individual time (~15 min each)'], ['indep', 'Supervised independent/sibling play offered'], ['outdoor', 'Outdoor / active play'], ['lifeskill', 'Safe life skill'], ['dinner', 'Family dinner'], ['stories', 'Bedtime stories (~15 min)']];
+const CHECK = [['breakfast', 'Breakfast connection'], ['childled', 'Undistracted child-led play (~60 min across day)'], ['learning', 'Guided learning (~20–30 min)'], ['individual', 'One-on-one moment with each boy (a few minutes, whenever it fits)'], ['indep', 'Supervised independent/sibling play offered'], ['outdoor', 'Outdoor / active play'], ['lifeskill', 'Safe life skill'], ['dinner', 'Family dinner'], ['stories', 'Bedtime stories (~15 min)']];
 const actFields = () => [{ key: 'date', label: 'Date', type: 'date', required: true }, { key: 'child', label: 'With', type: 'select', options: childOpts(), default: 'both' }, { key: 'type', label: 'Type', type: 'select', options: [['learning', 'Learning'], ['play', 'Play'], ['outing', 'Outing / adventure'], ['lifeskill', 'Life skill'], ['memory', 'Memory'], ['other', 'Other']] }, { key: 'title', label: 'Activity', type: 'text', required: true }, { key: 'minutes', label: 'Minutes', type: 'number' }, { key: 'adventure', label: 'Count as adventure / outing (Memory Maker)', type: 'toggle' }, { key: 'note', label: 'Memory note (minimal private detail)', type: 'textarea' }];
 async function logActivity(rec) { const r = await app.store.put('familyActivities', rec); await award(app.store, `fa:${r.id}`, 'familyActivity', { date: r.date, label: r.title }); await app.actions.checkAchievements(); return r; }
 
@@ -101,7 +101,7 @@ export const formToTask = (r) => { const { freqType, freqDays, freqDom, freqDate
 
 function household(root) {
   const st = app.store, S = app.settings, date = app.today;
-  const tpls = st.where('taskTemplates', (t) => !t.id.startsWith('once_'));
+  const tpls = st.all('taskTemplates');
   const groups = ['daily', 'days', 'weekly', 'fortnightly', 'monthly', 'quarterly', 'sixMonthly', 'yearly', 'once', 'asNeeded'];
   const plan = app.actions.plan(date);
   const tasks = app.actions.todaysTasks(date).filter((t) => t.occ?.status !== 'complete' && t.period.due <= date);

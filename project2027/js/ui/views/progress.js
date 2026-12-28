@@ -1,18 +1,18 @@
 import { h, sheet, toast, bar, chart, formSheet, empty, seg, ring, money } from '../dom.js';
 import { app } from '../ctx.js';
 import { collectionView, editRecord } from '../crud.js';
-import { lifetimeXp, levelFor, rankFor, nextRank, attributeXp, xpOnDate, streak, activeEvents, award, countRule } from '../../core/xp.js';
+import { lifetimeXp, levelFor, rankFor, nextRank, attributeXp, xpOnDate, streak, activeEvents, award, countRule, trainingXp } from '../../core/xp.js';
 import { ATTRIBUTES, RANKS, CATEGORIES } from '../../core/defaults.js';
 import { addDays, weekStart, fmtDateShort, campaignDay, daysBetween, monthKey } from '../../core/time.js';
 import { dayStats } from '../../core/schedule.js';
 import { fluidTotals, foodDayTotals, cashflow, carPortfolio, bizSummary, personalRecords, round, isNum } from '../../core/calc.js';
 import { message } from '../../core/coach.js';
 
-const TABS = [['overview', 'Overview'], ['achievements', 'Trophies'], ['stats', 'Stats'], ['reviews', 'Reviews'], ['rewards', 'Rewards']];
+const TABS = [['overview', 'Overview'], ['achievements', 'Trophies'], ['stats', 'Stats'], ['reviews', 'Reviews'], ['logs', 'Logs'], ['rewards', 'Rewards']];
 export function progressView(root) {
   const tab = app.route.parts[0] || 'overview';
   root.append(h('div', { class: 'subnav' }, seg(TABS, tab, (t) => app.go('progress/' + t), { label: 'Progress sections' })));
-  ({ overview, achievements, stats, reviews, rewards })[tab]?.(root);
+  ({ overview, achievements, stats, reviews, logs, rewards })[tab]?.(root);
 }
 
 function hitMorning(d) { const e = app.store.get('xpEvents', `morning:${d}`); return !!e && !e.reversed; }
@@ -25,7 +25,8 @@ function overview(root) {
   root.append(h('div', { class: 'card hero' }, h('div', { class: 'row' },
     ring(into / S.levelXp * 100, `L${lv}`, `${into}/${S.levelXp}`),
     h('div', { class: 'grow' }, h('div', { class: 'label' }, 'Rank'), h('div', { class: 'big' }, rank.toUpperCase()), h('div', { class: 'small muted' }, `${xp.toLocaleString()} lifetime XP${nr ? ` · ${nr[1]} at L${nr[0]}` : ''}`),
-      h('div', { class: 'tiny dim', style: { marginTop: '4px' } }, 'Lifetime rank ≠ current performance. Check daily execution below.')))));
+      h('div', { class: 'tiny dim', style: { marginTop: '4px' } }, 'Lifetime rank ≠ current performance. Check daily execution below.'),
+      trainingXp(ev) && !S.countTrainingXp ? h('div', { class: 'tiny acc', style: { marginTop: '4px' } }, `+${trainingXp(ev)} training XP banked before Day 1 (not counted toward rank — change in Settings → XP).`) : null))));
   const days = [...Array(14)].map((_, i) => addDays(today, i - 13)).filter((d) => d >= S.firstUseDate);
   const ex = days.map((d) => ({ x: d, y: dayStats(app.actions.dayOccurrences(d)).pct }));
   const morningStreak = streak(today, S.firstUseDate, hitMorning, excused);
@@ -34,7 +35,7 @@ function overview(root) {
     h('div', { class: 'stat' }, h('div', { class: 'label' }, "Today's execution"), h('div', { class: 'v' }, (() => { const s = app.actions.stats(today); return s.pct == null ? 'N/A' : `${s.pct}%`; })())),
     h('div', { class: 'stat' }, h('div', { class: 'label' }, 'Morning streak'), h('div', { class: 'v' }, `${morningStreak} 🔥`), h('div', { class: 'tiny muted' }, 'Illness/recovery days pause, not break')),
     h('div', { class: 'stat' }, h('div', { class: 'label' }, 'Strength this week'), h('div', { class: 'v' }, `${strengthWeek} / ${S.targets.strengthPerWeek}`)),
-    h('div', { class: 'stat' }, h('div', { class: 'label' }, 'Campaign'), h('div', { class: 'v' }, `Day ${campaignDay(S.campaignStart, today)}`), h('div', { class: 'tiny muted' }, `Tracking since ${S.firstUseDate}`))));
+    h('div', { class: 'stat' }, h('div', { class: 'label' }, 'Campaign'), h('div', { class: 'v' }, campaignDay(S.campaignStart, today) >= 1 ? `Day ${campaignDay(S.campaignStart, today)}` : `Training · T−${1 - campaignDay(S.campaignStart, today)}`), h('div', { class: 'tiny muted' }, `Day 1 = ${S.campaignStart} · tracking since ${S.firstUseDate}`))));
   root.append(h('div', { class: 'card' }, h('h3', null, 'Daily execution % (14 days)'), chart([{ name: 'Execution %', points: ex }], { type: 'bar', title: 'Daily execution', target: 100 }), h('div', { class: 'tiny dim' }, 'Completed eligible planned actions ÷ eligible planned actions. Excused/rescheduled/N/A excluded with reasons kept. Days before first use are not shown.')));
   const ax = attributeXp(ev);
   root.append(h('div', { class: 'card' }, h('h3', null, 'Attributes'), ATTRIBUTES.map((a) => { const l = levelFor(ax[a], S.levelXp); return h('div', { style: { marginBottom: '8px' } }, h('div', { class: 'row between small' }, h('span', { style: { textTransform: 'capitalize' } }, a), h('span', { class: 'mono' }, `L${l} · ${ax[a]} XP`)), bar((ax[a] % S.levelXp) / S.levelXp * 100)); }),
@@ -160,6 +161,14 @@ function reviewForm(type, key, report, label) {
     if (type === 'weekly') { const occ = st.get('occurrences', `blk:${app.today}:e_review`); if (occ && occ.status !== 'complete') await app.actions.setStatus(occ.id, 'complete'); }
     await app.actions.checkAchievements();
   });
+}
+
+function logs(root) {
+  const st = app.store;
+  root.append(h('p', { class: 'small muted' }, 'Every logged session is editable here. XP comes from completed actions and is not changed by editing a log.'));
+  root.append(collectionView({ coll: 'sessions', title: 'Work, study & mission sessions', csvName: 'sessions', defaults: () => ({ date: app.today, category: 'personal', minutes: 30 }), sort: (a, b) => (a.date < b.date ? 1 : -1),
+    fields: [{ key: 'date', label: 'Date', type: 'date', required: true }, { key: 'category', label: 'Category', type: 'select', options: [['study', 'Study'], ['cars', 'Cars'], ['spe3dy', app.settings.labels.business], ['personal', 'Personal'], ['gaming', 'Gaming'], ['recovery', 'Recovery']] }, { key: 'minutes', label: 'Minutes', type: 'number' }, { key: 'outcome', label: 'Outcome', type: 'text' }, { key: 'completed', label: 'Outcome achieved', type: 'toggle' }, { key: 'nextStep', label: 'Next step', type: 'text' }],
+    row: (s) => ({ title: s.outcome || s.category, sub: `${s.date} · ${s.category}${s.endTs || s.minutes ? '' : ' · running'}`, right: `${s.minutes || 0} min` }) }));
 }
 
 function rewards(root) {

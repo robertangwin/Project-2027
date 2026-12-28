@@ -4,7 +4,7 @@ import { collectionView, editRecord, opt } from '../crud.js';
 import { fluidTotals, fastState, recipeTotals, foodDayTotals, progressionSuggestion, personalRecords, bmi, mifflin, rollingAvg, round, isNum } from '../../core/calc.js';
 import { localTime, localMinutes, toMin, fmtClock, fmtDuration, addDays, weekStart, localDate, zonedTs, fmtDateShort, daysBetween } from '../../core/time.js';
 import { dayKey } from '../../core/schedule.js';
-import { lifetimeXp, award, reverse } from '../../core/xp.js';
+import { lifetimeXp, award, reverse, allXp } from '../../core/xp.js';
 
 const TABS = [['hydration', 'Water'], ['fasting', 'Fasting'], ['nutrition', 'Food'], ['training', 'Training'], ['body', 'Body'], ['sleep', 'Sleep'], ['activity', 'Activity'], ['habits', 'Habits']];
 
@@ -24,9 +24,9 @@ export function hydrationCard(date, { compact } = {}) {
   const nowMin = localMinutes(app.store.now(), S.tz);
   const next = S.hydrationMilestones.find(([tm]) => toMin(tm) >= nowMin);
   const add = (ml, type = 'water') => async (e) => {
-    const before = lifetimeXp(app.store.all('xpEvents'));
+    const before = allXp(app.store.all('xpEvents'));
     await A.addFluid(ml, type);
-    const gain = lifetimeXp(app.store.all('xpEvents')) - before;
+    const gain = allXp(app.store.all('xpEvents')) - before;
     if (gain) { xpFloat(gain, e?.clientX, e?.clientY); beep('xp', S.commander.sound); toast('Fluid target reached. No extra credit beyond this — drink to thirst.'); } else beep('ok', S.commander.sound);
   };
   const bottle = h('div', { class: 'bottle', 'aria-hidden': 'true' }, h('div', { class: 'fill', style: { height: pct + '%' } }),
@@ -137,7 +137,7 @@ function nutrition(root) {
     const extra = !strength && shake ? Math.round(shake.protein / meals.length) : 0;
     root.append(h('div', { class: 'card' }, h('h3', null, `Meal plan · ${strength ? 'training day' : 'rest day (shake redistributed)'}`),
       h('div', { class: 'list' }, meals.map((m) => { const logged = entries.filter((e) => e.meal === m.label); const p = logged.reduce((s, e) => s + (e.protein || 0), 0); return h('div', { class: 'item' }, h('span', { class: 'time' }, dayKey(date) === 'fri' && m.time === '11:45' ? S.fasting.fridayFirstMeal : m.time), h('div', { class: 'grow' }, m.label, h('div', { class: 'tiny muted' }, `Protein ${round(p)} / ${m.protein + extra} g`)), h('button', { class: 'btn sm', onclick: () => addFoodSheet(date, m.label) }, '+')); }))));
-    root.append(h('div', { class: 'card' }, h('h3', null, 'Logged'), entries.length ? h('div', { class: 'list' }, entries.sort((a, b) => a.ts - b.ts).map((e) => h('div', { class: 'item' }, h('span', { class: 'time' }, localTime(e.ts, S.tz)), h('div', { class: 'grow' }, e.name, h('div', { class: 'tiny muted' }, `${e.meal || ''} · ${round(e.kcal)} kcal · P ${round(e.protein)} C ${round(e.carbs)} F ${round(e.fat)}`)), h('button', { class: 'btn sm ghost', onclick: async () => { if (await confirmDialog('Delete entry?', e.name, { ok: 'Delete', danger: true })) await A.deleteFood(e.id); } }, '✕')))) : empty('🍽️', 'Nothing logged today.')));
+    root.append(h('div', { class: 'card' }, h('h3', null, 'Logged'), entries.length ? h('div', { class: 'list' }, entries.sort((a, b) => a.ts - b.ts).map((e) => h('div', { class: 'item' }, h('span', { class: 'time' }, localTime(e.ts, S.tz)), h('div', { class: 'grow', style: { cursor: 'pointer' }, onclick: () => formSheet('Edit food entry', [{ key: 'name', label: 'Name', type: 'text', required: true }, { key: 'meal', label: 'Meal', type: 'select', options: S.meals.map((m) => m.label).concat(['Snack', 'Alcohol']) }, ...MAC.map(([k, l, u]) => ({ key: k, label: `${l} (${u})`, type: 'number' }))], e, async (v) => { await st.put('foodEntries', { ...e, ...v }); await A.checkNutrition(e.date); }, { onDelete: () => A.deleteFood(e.id) }) }, e.name, h('div', { class: 'tiny muted' }, `${e.meal || ''} · ${round(e.kcal)} kcal · P ${round(e.protein)} C ${round(e.carbs)} F ${round(e.fat)} · tap to edit`)), h('button', { class: 'btn sm ghost', 'aria-label': 'Delete entry', onclick: async () => { if (await confirmDialog('Delete entry?', e.name, { ok: 'Delete', danger: true })) await A.deleteFood(e.id); } }, '✕')))) : empty('🍽️', 'Nothing logged today.')));
   }
   if (sub === 'foods') root.append(collectionView({ coll: 'foods', title: 'Foods (label values)', fields: foodFields, transform: foodTransform, csvName: 'foods', row: (f) => ({ title: f.name, sub: isNum(f.kcal) ? `${f.kcal} kcal · P${f.protein ?? '?'} C${f.carbs ?? '?'} F${f.fat ?? '?'} /100 g` : 'Macros unknown', right: isNum(f.stockGrams) ? `${f.stockGrams} g` : '' }), emptyText: 'No foods yet. Enter values from product labels — no built-in database values are invented.' }));
   if (sub === 'recipes') recipes(root);
@@ -274,7 +274,7 @@ function training(root) {
   }
   if (sub === 'history') {
     const ws = st.where('workouts', (w) => w.status !== 'active').sort((a, b) => b.startTs - a.startTs);
-    root.append(h('div', { class: 'card' }, h('h3', null, 'Sessions'), ws.length ? h('div', { class: 'list' }, ws.map((w) => h('div', { class: 'item' }, h('div', { class: 'grow' }, `${w.date} · ${w.name}`, h('div', { class: 'tiny muted' }, `${(w.sets || []).filter((s) => s.done).length} sets · ${w.endTs ? fmtDuration(w.endTs - w.startTs) : ''} · ${w.status}${w.notes ? ' · ' + w.notes : ''}`)), h('button', { class: 'btn sm ghost', onclick: async () => { if (await confirmDialog('Delete session?', 'XP for this session will be reversed.', { ok: 'Delete', danger: true })) { await st.remove('workouts', w.id); await reverse(st, `strength:${w.date}`, 'session deleted'); } } }, '✕')))) : empty('🏋️', 'No sessions logged yet.')));
+    root.append(h('div', { class: 'card' }, h('h3', null, 'Sessions'), ws.length ? h('div', { class: 'list' }, ws.map((w) => h('div', { class: 'item' }, h('div', { class: 'grow' }, `${w.date} · ${w.name}`, h('div', { class: 'tiny muted' }, `${(w.sets || []).filter((s) => s.done).length} sets · ${w.endTs ? fmtDuration(w.endTs - w.startTs) : ''} · ${w.status}${w.notes ? ' · ' + w.notes : ''}`)), h('button', { class: 'btn sm', onclick: async () => { if (st.where('workouts', (x) => x.status === 'active').length) return toast('Finish the active session first.'); await st.put('workouts', { ...w, status: 'active' }); app.ui.trTab = 'session'; app.render(); toast('Reopened — edit sets, then Finish. XP is not awarded twice.'); } }, 'Edit'), h('button', { class: 'btn sm ghost', 'aria-label': 'Delete session', onclick: async () => { if (await confirmDialog('Delete session?', 'XP for this session will be reversed.', { ok: 'Delete', danger: true })) { await st.remove('workouts', w.id); await reverse(st, `strength:${w.date}`, 'session deleted'); } } }, '✕')))) : empty('🏋️', 'No sessions logged yet.')));
     const weeks = [...Array(8)].map((_, i) => weekStart(addDays(date, -7 * (7 - i))));
     root.append(h('div', { class: 'card' }, h('h3', null, 'Sessions per week'), chart([{ name: 'Sessions', points: weeks.map((wk) => ({ x: wk, y: ws.filter((w) => w.status === 'complete' && w.date >= wk && w.date < addDays(wk, 7)).length })) }], { type: 'bar', target: S.targets.strengthPerWeek, title: 'Strength sessions per week' })));
   }
