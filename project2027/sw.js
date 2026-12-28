@@ -1,11 +1,11 @@
 // Offline cache for the application shell. Personal data lives in IndexedDB, never here.
 // Bump VERSION whenever any shell file changes so phones pick up the update.
-const VERSION = 'p2027-v1.0.0';
+const VERSION = 'p2027-v1.1.0';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png',
   './js/app.js', './js/core/time.js', './js/core/defaults.js', './js/core/db.js', './js/core/store.js', './js/core/schedule.js',
-  './js/core/engine.js', './js/core/xp.js', './js/core/calc.js', './js/core/coach.js', './js/core/backup.js', './js/core/actions.js',
+  './js/core/engine.js', './js/core/xp.js', './js/core/calc.js', './js/core/coach.js', './js/core/backup.js', './js/core/actions.js', './js/core/ics.js',
   './js/ui/ctx.js', './js/ui/dom.js', './js/ui/crud.js',
   './js/ui/views/today.js', './js/ui/views/health.js', './js/ui/views/work.js', './js/ui/views/life.js', './js/ui/views/progress.js', './js/ui/views/settings.js',
 ];
