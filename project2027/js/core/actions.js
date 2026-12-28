@@ -2,14 +2,14 @@
 // (idempotent generation, XP uniqueness, linked writes) live in one tested place.
 import { buildDay, tasksForDate, dayStats, occIdFor, periodFor } from './schedule.js';
 import { selectEvening } from './engine.js';
-import { award, reverse, evaluateAchievements, countRule, activeEvents } from './xp.js';
+import { award, reverse, evaluateAchievements, countRule, activeEvents, setCountTraining } from './xp.js';
 import { MISSION_TYPES } from './defaults.js';
 import { fluidTotals, foodDayTotals, vehicleFinancials, bizSummary } from './calc.js';
 import { addDays, localDate, zonedTs, toMin, localMinutes } from './time.js';
 import { uid } from './store.js';
 
 export class Actions {
-  constructor(store) { this.s = store; }
+  constructor(store) { this.s = store; setCountTraining(store.settings?.countTrainingXp); store.on(() => setCountTraining(store.settings?.countTrainingXp)); }
   get settings() { return this.s.settings; }
 
   engineData() {

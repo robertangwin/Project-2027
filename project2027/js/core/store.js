@@ -41,7 +41,21 @@ export class Store {
       this.settings.firstUseTs = this.now();
       if (seed) await this.seed();
       await this.adapter.setKV('settings', this.settings);
-    } else if (!this.settings.firstUseDate) {
+    } else {
+      // v1.0.1: rename old default one-on-one blocks, only if the owner hasn't edited them.
+      const renames = { home: { h9: ['Individual attention (~15 min per child)', 'Play together / turn-taking'] }, kindyFull: { k14: ['Family play, outdoor activity, individual attention', 'Family play and outdoor activity'] }, kindyShort: { s11: ['Individual attention and family play', 'Play together / family play'] } };
+      let changed = false;
+      for (const [tk, m] of Object.entries(renames)) for (const blk of this.settings.templates?.[tk]?.blocks || []) if (m[blk.id] && blk.title === m[blk.id][0]) { blk.title = m[blk.id][1]; changed = true; }
+      // v1.1.0: campaign Day 1 moves to 1 Jan 2027; earlier days become training days.
+      const mig = this.settings.migrations || (this.settings.migrations = []);
+      if (!mig.includes('campaign2027')) {
+        if (this.settings.campaignStart === '2026-12-11') this.settings.campaignStart = '2027-01-01';
+        if ((this.settings.reviewDates || []).some((r) => r.date === '2026-12-20')) this.settings.reviewDates = defaultSettings().reviewDates;
+        mig.push('campaign2027'); changed = true;
+      }
+      if (changed) await this.adapter.setKV('settings', this.settings);
+    }
+    if (!this.firstRun && !this.settings.firstUseDate) {
       this.settings.firstUseDate = this.today();
       await this.adapter.setKV('settings', this.settings);
     }

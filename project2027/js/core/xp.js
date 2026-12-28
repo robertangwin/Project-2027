@@ -14,6 +14,7 @@ export async function award(store, key, ruleKey, { date, label, xp, attr, source
   const rec = ex
     ? { ...ex, reversed: false, history: [...(ex.history || []), { ts, action: 'restored' }] }
     : { id: key, rule: ruleKey, xp: amount, attr: attr || rule.attr, label: label || rule.label, date: date || store.today(), ts, source: source || null, reversed: false, history: [{ ts, action: 'awarded' }] };
+  if (!ex) rec.training = rec.date < store.settings.campaignStart; // pre-Day-1 training XP is recorded separately
   return store.put('xpEvents', rec);
 }
 
@@ -23,7 +24,12 @@ export async function reverse(store, key, why = 'undo') {
   return store.put('xpEvents', { ...ex, reversed: true, history: [...(ex.history || []), { ts: store.now(), action: 'reversed', why }] });
 }
 
-export const activeEvents = (events) => events.filter((e) => !e.reversed);
+// Training-day XP (before campaign Day 1) is excluded from rank/trophies unless counted.
+let countTraining = false;
+export const setCountTraining = (v) => { countTraining = !!v; };
+export const activeEvents = (events, { includeTraining = countTraining } = {}) => events.filter((e) => !e.reversed && (includeTraining || !e.training));
+export const trainingXp = (events) => events.filter((e) => !e.reversed && e.training).reduce((s, e) => s + (e.xp || 0), 0);
+export const allXp = (events) => activeEvents(events, { includeTraining: true }).reduce((s, e) => s + (e.xp || 0), 0);
 export const lifetimeXp = (events) => activeEvents(events).reduce((s, e) => s + (e.xp || 0), 0);
 export const levelFor = (xp, per = 1000) => 1 + Math.floor(Math.max(0, xp) / per);
 export function rankFor(level) { let r = RANKS[0][1]; for (const [lv, name] of RANKS) if (level >= lv) r = name; return r; }
