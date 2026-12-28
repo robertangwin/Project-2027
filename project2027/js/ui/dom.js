@@ -30,7 +30,7 @@ let audioCtx;
 export function beep(kind = 'ok', enabled = true) {
   if (!enabled) return;
   try {
-    audioCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
     const o = audioCtx.createOscillator(), g = audioCtx.createGain();
     const f = { ok: [660, 990], xp: [880, 1320], warn: [330, 220], timer: [990, 660, 990] }[kind] || [600];
     o.type = 'square'; g.gain.value = 0.04; o.connect(g); g.connect(audioCtx.destination);
