@@ -6,6 +6,23 @@
     // iPadOS/iOS < 15.4: app data is plain JSON, so a JSON round-trip is a faithful copy.
     window.structuredClone = function (v) { return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); };
   }
+  // iPadOS/iOS 13: Element.replaceChildren and Blob.text arrived in 14.
+  [window.Element, window.Document, window.DocumentFragment].forEach(function (C) {
+    if (C && !C.prototype.replaceChildren) {
+      C.prototype.replaceChildren = function () { while (this.firstChild) this.removeChild(this.firstChild); this.append.apply(this, arguments); };
+    }
+  });
+  if (window.Blob && !Blob.prototype.text) {
+    Blob.prototype.text = function () { var b = this; return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; r.readAsText(b); }); };
+  }
+  // Flexbox gap arrived in Safari 14.1: detect it and let the stylesheet add margins instead.
+  try {
+    var t = document.createElement('div'); t.style.display = 'flex'; t.style.flexDirection = 'column'; t.style.rowGap = '1px';
+    t.appendChild(document.createElement('div')); t.appendChild(document.createElement('div'));
+    document.documentElement.appendChild(t);
+    if (t.scrollHeight !== 1) document.documentElement.className += ' no-flexgap';
+    t.parentNode.removeChild(t);
+  } catch (e) { /* ignore */ }
   function show(title, detail) {
     if (document.querySelector('.topbar')) return; // app already running
     var el = document.getElementById('app');
