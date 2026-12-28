@@ -1,6 +1,6 @@
 // Offline cache for the application shell. Personal data lives in IndexedDB, never here.
 // Bump VERSION whenever any shell file changes so phones pick up the update.
-const VERSION = 'p2027-v1.1.1';
+const VERSION = 'p2027-v1.1.2';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png',
