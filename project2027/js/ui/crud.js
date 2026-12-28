@@ -36,14 +36,14 @@ export function collectionView({ coll, title, fields, row, filter = () => true, 
     }
     if (rows.length > limit) listEl.append(h('div', { class: 'small muted', style: { padding: '8px' } }, `Showing ${limit} of ${rows.length}. Use search to narrow.`));
   };
-  wrap.append(
+  wrap.append(...[
     h('div', { class: 'row between', style: { marginBottom: '8px' } }, h('h3', { style: { margin: 0 } }, title),
       h('div', { class: 'row' },
         csvName && h('button', { class: 'btn sm ghost', title: 'Export CSV', onclick: () => { download(`${csvName}-${app.store.today()}.csv`, toCSV(app.store.all(coll).filter(filter)), 'text/csv'); toast('CSV exported'); } }, 'CSV'),
         h('button', { class: 'btn sm primary', onclick: () => editRecord(coll, fields, null, { defaults: typeof defaults === 'function' ? defaults() : defaults, onSaved, transform, title: addLabel }) }, '+ ' + addLabel))),
     header || null,
     search ? h('input', { type: 'search', placeholder: 'Search…', 'aria-label': `Search ${title}`, style: { marginBottom: '6px', minHeight: '40px' }, oninput: (e) => { q = e.target.value.toLowerCase(); draw(); } }) : null,
-    listEl);
+    listEl].filter(Boolean));
   draw();
   return wrap;
 }
