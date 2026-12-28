@@ -65,7 +65,7 @@ function stats(root) {
   // Category completion
   const occ = st.where('occurrences', (o) => o.date >= days[0] && o.date <= today).filter(app.actions.constructor.countable);
   const cats = {};
-  for (const o of occ) { const c = (cats[o.cat] ||= []); c.push(o); }
+  for (const o of occ) { const c = (cats[o.cat] = cats[o.cat] || []); c.push(o); }
   root.append(h('div', { class: 'card' }, h('h3', null, 'Planned vs completed by category'), h('div', { class: 'tablewrap' }, h('table', { class: 't' }, h('tr', null, h('th', null, 'Category'), h('th', { class: 'n' }, 'Planned'), h('th', { class: 'n' }, 'Done'), h('th', { class: 'n' }, 'Excused/moved'), h('th', { class: 'n' }, '%')),
     Object.entries(cats).map(([c, list]) => { const s = dayStats(list); return h('tr', null, h('td', null, CATEGORIES[c]?.label || c), h('td', { class: 'n' }, s.total), h('td', { class: 'n' }, s.complete), h('td', { class: 'n' }, s.excused + s.deferred + s.na), h('td', { class: 'n' }, s.pct == null ? 'N/A' : s.pct)); })))));
   // Time by activity

@@ -217,7 +217,7 @@ function recipeEditor(r) {
 }
 function shopping(root) {
   const st = app.store; const recs = st.all('recipes'); const foods = st.all('foods');
-  const plan = app.ui.shopPlan ||= {};
+  const plan = app.ui.shopPlan = app.ui.shopPlan || {};
   root.append(h('div', { class: 'card' }, h('h3', null, 'Plan batches'), recs.length ? recs.map((r) => h('div', { class: 'row between', style: { marginBottom: '6px' } }, h('span', null, r.name), h('input', { type: 'number', min: 0, value: plan[r.id] || 0, style: { width: '80px' }, 'aria-label': `Batches of ${r.name}`, onchange: (e) => { plan[r.id] = Number(e.target.value) || 0; app.render(); } }))) : empty('🛒', 'No recipes.')));
   const need = {};
   for (const r of recs) for (const ing of r.ingredients || []) if (plan[r.id]) need[ing.foodId] = (need[ing.foodId] || 0) + (ing.grams || 0) * plan[r.id];
