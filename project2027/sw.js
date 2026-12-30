@@ -1,10 +1,10 @@
 // Offline cache for the application shell. Personal data lives in IndexedDB, never here.
 // Bump VERSION whenever any shell file changes so phones pick up the update.
-const VERSION = 'p2027-v1.1.3';
+const VERSION = 'p2027-v1.1.4';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png',
-  './js/compat.js', './js/app.js', './js/app.legacy.js', './js/core/time.js', './js/core/defaults.js', './js/core/db.js', './js/core/store.js', './js/core/schedule.js',
+  './js/boot.js', './js/compat.js', './js/app.js', './js/app.legacy.js', './js/core/time.js', './js/core/defaults.js', './js/core/db.js', './js/core/store.js', './js/core/schedule.js',
   './js/core/engine.js', './js/core/xp.js', './js/core/calc.js', './js/core/coach.js', './js/core/backup.js', './js/core/actions.js', './js/core/ics.js',
   './js/ui/ctx.js', './js/ui/dom.js', './js/ui/crud.js',
   './js/ui/views/today.js', './js/ui/views/health.js', './js/ui/views/work.js', './js/ui/views/life.js', './js/ui/views/progress.js', './js/ui/views/settings.js',
@@ -23,11 +23,9 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(fetch(req).then((r) => { const copy = r.clone(); caches.open(VERSION).then((c) => c.put('./index.html', copy)); return r; }).catch(() => caches.match('./index.html')));
     return;
   }
-  // Stale-while-revalidate for shell assets
-  e.respondWith(caches.match(req).then((hit) => {
-    const net = fetch(req).then((r) => { if (r.ok) { const copy = r.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); } return r; }).catch(() => hit);
-    return hit || net;
-  }));
+  // Network first, cache as offline fallback: files always come from the same release,
+  // so an update can never mix a new page with old cached scripts.
+  e.respondWith(fetch(req).then((r) => { if (r.ok) { const copy = r.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); } return r; }).catch(() => caches.match(req, { ignoreSearch: true })));
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
