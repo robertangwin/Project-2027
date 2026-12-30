@@ -14,7 +14,7 @@ handler = functools.partial(Q, directory=PARENT)
 srv = socketserver.TCPServer(('127.0.0.1', 0), handler)
 port = srv.server_address[1]
 threading.Thread(target=srv.serve_forever, daemon=True).start()
-BASE = f'http://127.0.0.1:{port}/{NAME}/'
+BASE = f'http://127.0.0.1:{port}/{NAME}/' + os.environ.get('P27_QUERY', '')
 
 ROUTES = ['today', 'health/hydration', 'health/fasting', 'health/nutrition', 'health/training', 'health/body', 'health/sleep', 'health/activity', 'health/habits',
           'work/finance', 'work/cars', 'work/business', 'work/study', 'work/projects',
