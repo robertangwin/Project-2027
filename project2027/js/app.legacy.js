@@ -5860,7 +5860,7 @@
     const nav = (cls) => Object.entries(ROUTES).filter(([, r]) => !r.hidden || cls === "sidebar").map(([k, r]) => h("a", { href: "#/".concat(k), "data-route": k }, h("span", { class: "ic", "aria-hidden": "true" }, r.icon), " ", h("span", null, r.label)));
     root.replaceChildren(
       h("nav", { class: "sidebar", "aria-label": "Main" }, h("div", { class: "brand", style: { padding: "0 12px 14px" } }, h("b", null, "PROJECT 2027"), h("div", { class: "tiny" }, "Command Centre")), nav("sidebar")),
-      h("header", { class: "topbar" }, h("div", { class: "grow" }, brand, titleEl), h("button", { class: "iconbtn", "aria-label": "Quick add", onclick: quickAdd, title: "Quick add (N)" }, "\uFF0B"), h("a", { class: "iconbtn", href: "#/settings", "aria-label": "Settings", style: { textDecoration: "none", color: "inherit" } }, "\u2699")),
+      h("header", { class: "topbar" }, h("div", { class: "grow" }, brand, titleEl), h("button", { class: "iconbtn", "aria-label": "Quick add", onclick: quickAdd, title: "Quick add (N)", style: { fontSize: "26px", fontWeight: 300 } }, "+"), h("a", { class: "iconbtn", href: "#/settings", "aria-label": "Settings", style: { textDecoration: "none", color: "inherit" } }, "\u2699")),
       mainEl,
       h("nav", { class: "tabbar", "aria-label": "Main" }, nav("tabbar")),
       h("button", { class: "fab", "aria-label": "Quick add", onclick: quickAdd }, "+")
