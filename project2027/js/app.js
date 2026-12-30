@@ -137,28 +137,37 @@ function checkReminders() {
   }
 }
 
+const stage = (s) => { window.__p27stage = s; };
+// Some older Safari builds never answer an IndexedDB request; don't hang on a black screen.
+const withTimeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(what + ' did not respond')), ms))]);
+
 async function boot() {
-  let adapter = new IDBAdapter();
-  const store = new Store(adapter);
-  try { await store.init(); }
+  stage('opening storage');
+  let store = new Store(new IDBAdapter());
+  try { await withTimeout(store.init(), 10000, 'Storage'); }
   catch (e) {
     console.error(e);
-    store.adapter = new MemoryAdapter();
+    stage('storage fallback');
+    store = new Store(new MemoryAdapter()); // fresh store, so a late IndexedDB answer can't mix in
     await store.init();
-    setTimeout(() => toast('⚠ Durable storage unavailable (private browsing?). Data will NOT persist this session.', { ms: 10000 }), 500);
+    setTimeout(() => toast('⚠ Storage is not working on this device (' + (e && e.message || e) + '). Anything you enter now will NOT be saved. Close and reopen the app to try again.', { ms: 30000 }), 500);
   }
   app.store = store;
+  stage('building screens');
   app.actions = new Actions(store);
   shell();
   store.on(() => app.render());
   window.addEventListener('hashchange', render);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
   document.addEventListener('keydown', (e) => { if (e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey) return; if (e.key === 'n') quickAdd(); const map = { 1: 'today', 2: 'health', 3: 'work', 4: 'life', 5: 'progress' }; if (map[e.key] && !document.querySelector('.scrim')) app.go(map[e.key]); });
+  stage('drawing today');
   await render();
+  stage('running');
   setInterval(() => { app.ui.tick?.(); if (app.store.today() !== lastDay) app.render(); }, 1000);
   setInterval(checkReminders, 30000);
   await app.actions.checkAchievements();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('SW registration failed', e));
   window.__app = app; // for debugging / tests
 }
-boot();
+stage('code loaded');
+boot().catch((e) => { console.error(e); if (window.__p27fail) window.__p27fail(e); else throw e; });
