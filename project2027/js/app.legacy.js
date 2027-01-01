@@ -1850,6 +1850,14 @@
       const o = this.s.get("occurrences", occId);
       return this.setStatus(occId, o.status === "complete" ? "scheduled" : "complete");
     }
+    /** One tap for the whole morning routine: ticks every open morning block (or un-ticks them all). */
+    async setMorning(date, done) {
+      await this.ensureDay(date);
+      for (const o of this.dayOccurrences(date).filter((x) => x.kind === "block" && x.section === "morning")) {
+        if (done && !["complete", "excused", "na", "deferred"].includes(o.status)) await this.setStatus(o.id, "complete");
+        if (!done && o.status === "complete") await this.setStatus(o.id, "scheduled");
+      }
+    }
     async checkMorning(date) {
       const m = this.dayOccurrences(date).filter((o) => o.section === "morning" && o.kind === "block");
       const relevant = m.filter((o) => !["excused", "na", "deferred"].includes(o.status));
@@ -5073,12 +5081,10 @@
     const go = {
       water: () => app.go("health/hydration"),
       workout: () => app.go("health/training"),
-      morning: () => {
-        const el = document.querySelector("details.sect");
-        if (el) {
-          el.open = true;
-          el.scrollIntoView({ behavior: "smooth" });
-        }
+      morning: async (i) => {
+        const done2 = i.state !== "done";
+        await actions.setMorning(date, done2);
+        toast(done2 ? "Morning routine done \u2713" : "Morning routine un-ticked");
       },
       evening: () => {
         const o = actions.s.get("occurrences", "blk:".concat(date, ":e_mission")) || actions.s.get("occurrences", "blk:".concat(date, ":e_date"));
@@ -5101,7 +5107,7 @@
       },
       morning: () => {
         const m = actions.dayOccurrences(date).filter((o) => o.kind === "block" && o.section === "morning");
-        return "".concat(m.filter((o) => o.status === "complete").length, "/").concat(m.length, " morning blocks");
+        return m.some((o) => o.status === "complete") && !m.every((o) => ["complete", "excused", "na", "deferred"].includes(o.status)) ? "".concat(m.filter((o) => o.status === "complete").length, "/").concat(m.length, " done \xB7 tap to tick the lot") : "One tap ticks the whole routine";
       },
       evening: () => {
         const o = actions.s.get("occurrences", "blk:".concat(date, ":e_mission")) || actions.s.get("occurrences", "blk:".concat(date, ":e_date"));
@@ -5116,7 +5122,7 @@
       h("div", { class: "row between" }, h("h3", { style: { margin: 0 } }, done ? "Today's 100% \u2014 done" : "Today's 100%"), h("span", { class: "pill" }, "".concat(core.complete, "/").concat(core.eligible))),
       h("div", { class: "list", style: { marginTop: "8px" } }, core.items.map((i) => h(
         "div",
-        { class: "item", style: { minHeight: "44px", cursor: "pointer" }, onclick: go[i.key] },
+        { class: "item", style: { minHeight: "44px", cursor: "pointer" }, onclick: () => go[i.key](i) },
         h("span", { class: "check", role: "img", "aria-label": i.state, style: i.state === "done" ? { background: "var(--ok)", borderColor: "var(--ok)", color: "#06120a" } : null }, icon[i.state]),
         h("div", { class: "grow" }, i.label, (() => {
           var _a;
