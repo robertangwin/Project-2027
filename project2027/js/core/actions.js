@@ -145,6 +145,14 @@ export class Actions {
     const o = this.s.get('occurrences', occId);
     return this.setStatus(occId, o.status === 'complete' ? 'scheduled' : 'complete');
   }
+  /** One tap for the whole morning routine: ticks every open morning block (or un-ticks them all). */
+  async setMorning(date, done) {
+    await this.ensureDay(date);
+    for (const o of this.dayOccurrences(date).filter((x) => x.kind === 'block' && x.section === 'morning')) {
+      if (done && !['complete', 'excused', 'na', 'deferred'].includes(o.status)) await this.setStatus(o.id, 'complete');
+      if (!done && o.status === 'complete') await this.setStatus(o.id, 'scheduled');
+    }
+  }
   async checkMorning(date) {
     const m = this.dayOccurrences(date).filter((o) => o.section === 'morning' && o.kind === 'block');
     const relevant = m.filter((o) => !['excused', 'na', 'deferred'].includes(o.status));
