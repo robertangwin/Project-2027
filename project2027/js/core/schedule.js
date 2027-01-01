@@ -30,7 +30,19 @@ function resolveTitle(b, date, settings) {
   return t;
 }
 
-export function eveningBlocks(date, settings, selection) {
+/** Next workout in the rotation: the one after the last completed rotation workout before `date`,
+ *  or the one already done on `date`. Missed days never skip a workout; the rotation just waits. */
+export function rotationKeyFor(date, settings, done = []) {
+  const rot = (settings.training?.rotation || []).filter((k) => settings.workoutTemplates?.[k]);
+  if (!rot.length) return null;
+  const inRot = done.filter((d) => rot.includes(d.key));
+  const today = inRot.filter((d) => d.date === date).sort((a, b) => (a.ts || 0) - (b.ts || 0)).pop();
+  if (today) return today.key;
+  const last = inRot.filter((d) => d.date < date).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.ts || 0) - (b.ts || 0))).pop();
+  return last ? rot[(rot.indexOf(last.key) + 1) % rot.length] : rot[0];
+}
+
+export function eveningBlocks(date, settings, selection, workoutKey) {
   const dk = dayKey(date);
   const ev = settings.evening[dk] || { priorities: [] };
   const start = toMin(settings.childrenBed || '19:00');
@@ -38,7 +50,20 @@ export function eveningBlocks(date, settings, selection) {
   const prep = bed - 30;
   const out = [];
   const missionTitle = (m) => (m ? `Evening mission: ${labelFor(m, settings)}` : 'Evening mission');
-  if (dk === 'sun') {
+  const rotation = (settings.training?.rotation || []).length > 0;
+  const woMin = Math.max(5, settings.training?.minutes || 15);
+  if (rotation) {
+    // Daily short workout from the rotation (about 15 min), then the evening task.
+    const w = workoutKey ? settings.workoutTemplates?.[workoutKey] : null;
+    let t = start;
+    out.push({ id: 'e_strength', start: fromMin(t), end: fromMin(t + woMin), title: `Workout: ${w?.name || 'next in rotation'}`, cat: 'training', workout: workoutKey || 'rotation', xp: null }); t += woMin;
+    if (dk === 'sun') {
+      out.push({ id: 'e_review', start: fromMin(t), end: fromMin(t + 15), title: 'Weekly review', cat: 'personal', xp: 'review', review: 'weekly' }); t += 15;
+      out.push({ id: 'e_date', start: fromMin(t), end: fromMin(prep), title: 'Movie / date night (protected)', cat: 'relationship', xp: 'dateNight', protected: true, mission: 'date' });
+    } else {
+      out.push({ id: 'e_mission', start: fromMin(t), end: fromMin(prep), title: missionTitle(selection?.category), cat: MISSION_TYPES[selection?.category]?.cat || 'work', mission: selection?.category || 'pending', protected: MISSION_TYPES[selection?.category]?.protected });
+    }
+  } else if (dk === 'sun') {
     out.push({ id: 'e_review', start: fromMin(start), end: fromMin(start + 15), title: 'Weekly review', cat: 'personal', xp: 'review', review: 'weekly' });
     out.push({ id: 'e_date', start: fromMin(start + 15), end: fromMin(prep), title: 'Movie / date night (protected)', cat: 'relationship', xp: 'dateNight', protected: true, mission: 'date' });
   } else if (ev.strength) {
@@ -65,14 +90,14 @@ export function labelFor(m, settings) {
  * ctx: { override, events, selection }
  */
 export function buildDay(date, settings, ctx = {}) {
-  const { override, events = [], selection } = ctx;
+  const { override, events = [], selection, workoutKey } = ctx;
   const tplKey = templateKeyFor(date, settings, override, events);
   const T = settings.templates;
   const flags = override?.flags || {};
   let blocks = [
     ...T.morning.blocks.map((b) => ({ ...b, section: 'morning' })),
     ...(T[tplKey]?.blocks || []).map((b) => ({ ...b, section: 'day' })),
-    ...eveningBlocks(date, settings, selection).map((b) => ({ ...b, section: 'evening' })),
+    ...eveningBlocks(date, settings, selection, workoutKey).map((b) => ({ ...b, section: 'evening' })),
   ];
   const removed = new Set(override?.removedBlocks || []);
   blocks = blocks.filter((b) => !removed.has(b.id));
@@ -115,7 +140,7 @@ export function eveningCapacity(settings) {
     if (dk === 'sun') continue;
     const start = toMin(settings.childrenBed), prep = toMin(settings.sleep.bed) - 30;
     const ev = settings.evening[dk];
-    const min = ev.strength ? prep - (start + 60) : prep - (start + 15);
+    const min = (settings.training?.rotation || []).length ? prep - (start + Math.max(5, settings.training.minutes || 15)) : ev.strength ? prep - (start + 60) : prep - (start + 15);
     perDay[dk] = min; total += min;
     if (ev.priorities?.[0] === 'gaming') gaming += min;
   }
@@ -225,6 +250,22 @@ export function dayStats(occs) {
   c.eligible = occs.filter((o) => !NON_ELIGIBLE.has(o.status)).length;
   c.pct = c.eligible ? Math.round((c.complete / c.eligible) * 1000) / 10 : null; // null => N/A
   return c;
+}
+
+// ---------- Daily 100% (core goals) ----------
+export const CORE_GOALS = {
+  water: 'Water target hit',
+  workout: "Today's workout done",
+  morning: 'Morning routine',
+  evening: 'Evening task',
+  bedtime: 'Bedtime routine',
+};
+/** Percent of the owner's chosen core goals. facts: { [key]: 'done' | 'open' | 'excused' }. */
+export function coreStats(goals, facts) {
+  const items = goals.filter((g) => g.enabled !== false && CORE_GOALS[g.key]).map((g) => ({ key: g.key, label: g.label || CORE_GOALS[g.key], state: facts[g.key] || 'open' }));
+  const eligible = items.filter((i) => i.state !== 'excused');
+  const complete = eligible.filter((i) => i.state === 'done').length;
+  return { items, total: items.length, eligible: eligible.length, complete, pct: eligible.length ? Math.round((complete / eligible.length) * 1000) / 10 : null };
 }
 
 // ---------- Household planner ----------

@@ -144,41 +144,53 @@ export const THEMES = ['Numbers · count · sort', 'Language · stories · sound
 
 // ---------- Training ----------
 export function defaultWorkouts() {
-  const E = (name, sets, repMin, repMax, opts = {}) => ({ id: bid('ex'), name, sets, repMin, repMax, unit: opts.unit || 'reps', rest: opts.rest || 90, alt: opts.alt || '', each: !!opts.each, requires: opts.requires || null });
+  // Short dumbbell rotation (~15 min): 2 sets of each exercise to failure, good form, stop when form breaks.
+  const F = (id, name, opts = {}) => ({ id, name, sets: opts.sets || 2, repMin: null, repMax: null, toFailure: true, unit: opts.unit || 'reps', rest: opts.rest || 45, alt: opts.alt || '', each: !!opts.each, requires: null });
   return {
-    upperA: { name: 'Upper A', exercises: [
-      E('Dumbbell chest / floor press', 3, 8, 12, { rest: 120 }),
-      E('Lat pulldown', 3, 8, 12, { alt: 'Dumbbell row', requires: 'Lat pulldown' }),
-      E('Dumbbell shoulder press', 3, 8, 12, { rest: 120 }),
-      E('Lateral raise', 3, 12, 15, { rest: 60 }),
-      E('Dumbbell curl', 3, 10, 15, { rest: 60 }),
-      E('Tricep pushdown', 3, 10, 15, { rest: 60, alt: 'Overhead dumbbell extension', requires: 'Cable / pushdown' }),
+    chestTri: { name: 'Chest & triceps', simple: true, exercises: [
+      F('ct1', 'Push-ups', { alt: 'Knee push-ups' }),
+      F('ct2', 'Dumbbell floor press'),
+      F('ct3', 'Dumbbell flyes (on the floor)'),
+      F('ct4', 'Overhead triceps extension (one dumbbell, both hands)'),
+      F('ct5', 'Triceps kickbacks', { each: true }),
     ] },
-    lowerA: { name: 'Lower A', exercises: [
-      E('Goblet squat', 3, 8, 12, { rest: 120 }),
-      E('Dumbbell Romanian deadlift', 3, 8, 12, { rest: 120 }),
-      E('Reverse lunge', 3, 8, 12, { each: true }),
-      E('Leg extension', 2, 12, 15, { alt: 'Split squat', requires: 'Leg extension' }),
-      E('Calf raise', 3, 15, 20, { rest: 60 }),
-      E('Plank', 3, 30, 60, { unit: 'sec', rest: 60 }),
+    backBi: { name: 'Back & biceps', simple: true, exercises: [
+      F('bb1', 'One-arm dumbbell row', { each: true }),
+      F('bb2', 'Bent-over dumbbell row'),
+      F('bb3', 'Reverse flyes'),
+      F('bb4', 'Bicep curls'),
+      F('bb5', 'Hammer curls'),
     ] },
-    upperB: { name: 'Upper B', exercises: [
-      E('Single-arm dumbbell row', 3, 8, 12, { each: true }),
-      E('Machine chest press', 3, 8, 12, { alt: 'Push-ups', requires: 'Chest press' }),
-      E('Lat pulldown', 3, 10, 12, { alt: 'Dumbbell pullover', requires: 'Lat pulldown' }),
-      E('Lateral raise', 3, 12, 15, { rest: 60 }),
-      E('Reverse fly', 3, 12, 15, { rest: 60 }),
-      E('Hammer curl', 3, 10, 15, { rest: 60 }),
+    legs: { name: 'Legs', simple: true, exercises: [
+      F('lg1', 'Goblet squats'),
+      F('lg2', 'Dumbbell Romanian deadlifts'),
+      F('lg3', 'Reverse lunges', { each: true }),
+      F('lg4', 'Glute bridges'),
+      F('lg5', 'Calf raises'),
     ] },
-    lowerB: { name: 'Lower B', exercises: [
-      E('Dumbbell squat', 3, 10, 12, { rest: 120 }),
-      E('Bulgarian split squat', 3, 8, 12, { each: true, alt: 'Split squat (no stable support)' }),
-      E('Romanian deadlift', 3, 10, 12, { rest: 120 }),
-      E('Shrugs', 3, 12, 15, { rest: 60 }),
-      E('Calf raise', 3, 15, 20, { rest: 60 }),
-      E('Reverse crunch', 3, 12, 15, { rest: 60 }),
+    core: { name: 'Core', simple: true, exercises: [
+      F('co1', 'Plank', { unit: 'sec' }),
+      F('co2', 'Dead bugs'),
+      F('co3', 'Leg raises'),
+      F('co4', 'Bicycle crunches'),
+      F('co5', 'Russian twists'),
     ] },
   };
+}
+
+/** Default order of the workout rotation: one a day, each muscle group gets 3 days off. */
+export const DEFAULT_ROTATION = ['chestTri', 'backBi', 'legs', 'core'];
+export const OLD_DEFAULT_WORKOUTS = ['upperA', 'lowerA', 'upperB', 'lowerB'];
+
+/** What counts toward the day's 100%. Everything else is bonus. */
+export function defaultCoreGoals() {
+  return [
+    { key: 'water', enabled: true },
+    { key: 'workout', enabled: true },
+    { key: 'morning', enabled: true },
+    { key: 'evening', enabled: true },
+    { key: 'bedtime', enabled: true },
+  ];
 }
 
 export function defaultEquipment() {
@@ -237,7 +249,7 @@ export function defaultAchievements() {
     { id: 'unbreakable_bond', name: 'Unbreakable Bond', desc: '12 planned dates completed (participation milestone)', metric: 'xp:dateNight', threshold: 12, icon: '❤️' },
     { id: 'scholar', name: 'Scholar', desc: 'Degree completion entered', metric: 'degree', threshold: 1, icon: '🎓' },
     { id: 'full_campaign', name: 'Full Campaign', desc: 'One-year review completed', metric: 'annualReview', threshold: 1, icon: '🎖️' },
-    { id: 'first_blood', name: 'First Mission', desc: 'First day with 100% execution', metric: 'perfectDays', threshold: 1, icon: '🎯' },
+    { id: 'first_blood', name: 'First Mission', desc: 'First day with all core goals done', metric: 'perfectDays', threshold: 1, icon: '🎯' },
   ];
 }
 
@@ -398,6 +410,8 @@ export function defaultSettings() {
     evening: defaultEvening(),
     cardio: defaultCardio(),
     workoutTemplates: defaultWorkouts(),
+    training: { rotation: [...DEFAULT_ROTATION], minutes: 15 },
+    coreGoals: defaultCoreGoals(),
     themes: [...THEMES],
     labels: { business: 'Print business', printers: [] },
     targets: { kcal: 2300, protein: 170, carbs: 247, fat: 70, fibre: 30, fruit: 2, veg: 6, fluidMl: 2600, steps: 10000, strengthPerWeek: 4, cardioMinPerWeek: 150, fastHours: 16 },

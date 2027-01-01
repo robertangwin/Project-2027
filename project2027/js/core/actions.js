@@ -1,6 +1,6 @@
 // Domain actions: everything that changes state goes through here so the rules
 // (idempotent generation, XP uniqueness, linked writes) live in one tested place.
-import { buildDay, tasksForDate, dayStats, occIdFor, periodFor } from './schedule.js';
+import { buildDay, tasksForDate, dayStats, occIdFor, periodFor, rotationKeyFor, coreStats } from './schedule.js';
 import { selectEvening } from './engine.js';
 import { award, reverse, evaluateAchievements, countRule, activeEvents, setCountTraining } from './xp.js';
 import { MISSION_TYPES } from './defaults.js';
@@ -31,7 +31,38 @@ export class Actions {
     const override = this.override(date);
     const events = this.s.all('calendarEvents').filter((e) => e.date === date || (e.recurYearly && e.date?.slice(5) === date.slice(5)));
     const selection = this.evening(date);
-    return buildDay(date, this.settings, { override, events, selection });
+    return buildDay(date, this.settings, { override, events, selection, workoutKey: this.workoutKeyFor(date) });
+  }
+
+  /** Completed workouts as { date, key, ts }, from logged sessions and ticked workout blocks. */
+  workoutHistory() {
+    const out = this.s.where('workouts', (w) => w.status === 'complete' && w.templateKey).map((w) => ({ date: w.date, key: w.templateKey, ts: w.endTs || w.startTs || 0 }));
+    for (const o of this.s.where('occurrences', (o) => o.kind === 'block' && o.sourceId === 'e_strength' && o.status === 'complete' && o.workout)) out.push({ date: o.date, key: o.workout, ts: o.completedAt || 0 });
+    return out;
+  }
+  /** Today's workout from the rotation (null when the rotation is switched off). */
+  workoutKeyFor(date) { return rotationKeyFor(date, this.settings, this.workoutHistory()); }
+
+  /** The day's 100%: only the owner's chosen core goals count. Everything else is bonus. */
+  core(date) {
+    const occ = (id) => this.s.get('occurrences', `blk:${date}:${id}`);
+    const fromOcc = (o) => (!o ? null : o.status === 'complete' ? 'done' : ['excused', 'na', 'deferred'].includes(o.status) ? 'excused' : 'open');
+    const occs = this.dayOccurrences(date);
+    const facts = {};
+    facts.water = fluidTotals(this.fluidsOn(date)).total >= this.fluidTarget(date) ? 'done' : 'open';
+    const wo = occ('e_strength');
+    facts.workout = this.s.where('workouts', (w) => w.date === date && w.status === 'complete').length ? 'done' : (fromOcc(wo) || 'open');
+    const morning = occs.filter((o) => o.kind === 'block' && o.section === 'morning');
+    const mRel = morning.filter((o) => !['excused', 'na', 'deferred'].includes(o.status));
+    facts.morning = morning.length && !mRel.length ? 'excused' : mRel.length && mRel.every((o) => o.status === 'complete') ? 'done' : 'open';
+    facts.evening = fromOcc(occ('e_mission') || occ('e_date')) || 'open';
+    const bed = occs.find((o) => o.kind === 'block' && o.xpRule === 'bedtime');
+    facts.bedtime = bed ? fromOcc(bed) : 'excused';
+    const c = coreStats(this.settings.coreGoals || [], facts);
+    const all = this.stats(date);
+    c.bonus = Math.max(0, all.complete - c.complete);
+    c.all = all;
+    return c;
   }
 
   /** Idempotently materialise today's occurrences. Never generates days before first use. */
@@ -49,7 +80,7 @@ export class Actions {
       if (!ex) await this.s.put('occurrences', { ...base, status: b.autoStatus?.status || 'scheduled', reason: b.autoStatus?.reason || '' }, { silent: true });
       else {
         // keep user status; refresh title/time (template edits apply to future, not history of completed)
-        const upd = ex.status === 'complete' ? {} : { title: base.title, start: base.start, end: base.end, durMin: base.durMin, cat: base.cat, mission: base.mission };
+        const upd = ex.status === 'complete' ? {} : { title: base.title, start: base.start, end: base.end, durMin: base.durMin, cat: base.cat, mission: base.mission, workout: base.workout };
         if (b.autoStatus && ex.status === 'scheduled') Object.assign(upd, { status: b.autoStatus.status, reason: b.autoStatus.reason });
         if (!b.autoStatus && ex.status === 'excused' && ex.autoExcused) Object.assign(upd, { status: 'scheduled', reason: '' });
         if (Object.keys(upd).length) await this.s.put('occurrences', { ...ex, ...upd, autoExcused: b.autoStatus ? true : ex.autoExcused }, { silent: true });
@@ -205,7 +236,7 @@ export class Actions {
     const done = await this.s.put('workouts', { ...w, status: 'complete', endTs: w.endTs || this.s.now() });
     await award(this.s, `strength:${w.date}`, 'strength', { date: w.date, label: `Strength: ${w.name}`, source: id });
     const occ = this.s.get('occurrences', `blk:${w.date}:e_strength`);
-    if (occ && occ.status !== 'complete') await this.s.put('occurrences', { ...occ, status: 'complete', completedAt: this.s.now() });
+    if (occ && (occ.status !== 'complete' || occ.workout !== w.templateKey)) await this.s.put('occurrences', { ...occ, status: 'complete', completedAt: occ.completedAt || this.s.now(), workout: w.templateKey, title: `Workout: ${w.name}` });
     await this.checkAchievements();
     return done;
   }
@@ -237,7 +268,7 @@ export class Actions {
       case 'adventures': return this.s.where('familyActivities', (a) => a.adventure).length;
       case 'degree': return this.settings.degreeComplete ? 1 : 0;
       case 'annualReview': return this.s.where('reviews', (r) => r.type === 'annual').length;
-      case 'perfectDays': { const days = new Set(this.s.all('occurrences').map((o) => o.date)); let n = 0; for (const d of days) { const st = this.stats(d); if (st.pct === 100 && st.eligible >= 5) n++; } return n; }
+      case 'perfectDays': { const days = new Set(this.s.all('occurrences').map((o) => o.date)); let n = 0; for (const d of days) { const st = this.core(d); if (st.pct === 100 && st.eligible >= 3) n++; } return n; }
       case 'sessionsLogged': return this.s.all('sessions').length;
       case 'workoutsLogged': return this.s.where('workouts', (w) => w.status === 'complete').length;
       default: return 0;

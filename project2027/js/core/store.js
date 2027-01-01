@@ -1,6 +1,6 @@
 // Single source of truth: an in-memory mirror of every collection, written through to
 // the storage adapter. UI subscribes to change events and re-renders.
-import { COLLECTIONS, defaultSettings, seedCollections, SCHEMA_VERSION } from './defaults.js';
+import { COLLECTIONS, defaultSettings, seedCollections, SCHEMA_VERSION, OLD_DEFAULT_WORKOUTS, DEFAULT_ROTATION } from './defaults.js';
 import { localDate } from './time.js';
 
 export const uid = () => (globalThis.crypto?.randomUUID ? crypto.randomUUID() : 'id-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
@@ -52,6 +52,16 @@ export class Store {
         if (this.settings.campaignStart === '2026-12-11') this.settings.campaignStart = '2027-01-01';
         if ((this.settings.reviewDates || []).some((r) => r.date === '2026-12-20')) this.settings.reviewDates = defaultSettings().reviewDates;
         mig.push('campaign2027'); changed = true;
+      }
+      // v1.2.0: short 4-day dumbbell rotation replaces the old Upper/Lower A/B routines; 100% = core goals only.
+      if (!mig.includes('rotation2027')) {
+        for (const k of OLD_DEFAULT_WORKOUTS) delete this.settings.workoutTemplates[k];
+        const d = defaultSettings();
+        this.settings.training = { ...d.training, ...(this.settings.training || {}), rotation: [...DEFAULT_ROTATION] };
+        if (!Array.isArray(this.settings.coreGoals) || !this.settings.coreGoals.length) this.settings.coreGoals = d.coreGoals;
+        const fm = this.c.achievementDefs?.get('first_blood');
+        if (fm && fm.desc === 'First day with 100% execution') { const upd = { ...fm, desc: 'First day with all core goals done' }; this.c.achievementDefs.set(fm.id, upd); await this.adapter.put('achievementDefs', upd); }
+        mig.push('rotation2027'); changed = true;
       }
       if (changed) await this.adapter.setKV('settings', this.settings);
     }
