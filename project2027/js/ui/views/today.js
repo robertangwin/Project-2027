@@ -393,21 +393,21 @@ function coreCard(date, core) {
   const go = {
     water: () => app.go('health/hydration'),
     workout: () => app.go('health/training'),
-    morning: () => { const el = document.querySelector('details.sect'); if (el) { el.open = true; el.scrollIntoView({ behavior: 'smooth' }); } },
+    morning: async (i) => { const done = i.state !== 'done'; await actions.setMorning(date, done); toast(done ? 'Morning routine done ✓' : 'Morning routine un-ticked'); },
     evening: () => { const o = actions.s.get('occurrences', `blk:${date}:e_mission`) || actions.s.get('occurrences', `blk:${date}:e_date`); if (o) actions.toggle(o.id); },
     bedtime: () => { const o = actions.dayOccurrences(date).find((x) => x.kind === 'block' && x.xpRule === 'bedtime'); if (o) actions.toggle(o.id); },
   };
   const hint = {
     water: () => { const t = actions.fluidTarget(date), d = fluidTotals(actions.fluidsOn(date)).total; return `${d} / ${t} mL`; },
     workout: () => { const k = actions.workoutKeyFor(date); return k ? app.settings.workoutTemplates[k]?.name || '' : ''; },
-    morning: () => { const m = actions.dayOccurrences(date).filter((o) => o.kind === 'block' && o.section === 'morning'); return `${m.filter((o) => o.status === 'complete').length}/${m.length} morning blocks`; },
+    morning: () => { const m = actions.dayOccurrences(date).filter((o) => o.kind === 'block' && o.section === 'morning'); return m.some((o) => o.status === 'complete') && !m.every((o) => ['complete', 'excused', 'na', 'deferred'].includes(o.status)) ? `${m.filter((o) => o.status === 'complete').length}/${m.length} done · tap to tick the lot` : 'One tap ticks the whole routine'; },
     evening: () => { const o = actions.s.get('occurrences', `blk:${date}:e_mission`) || actions.s.get('occurrences', `blk:${date}:e_date`); return o ? o.title.replace(/^Evening mission: /, '') : ''; },
     bedtime: () => '',
   };
   const done = core.eligible > 0 && core.complete === core.eligible;
   return h('div', { class: `card ${done ? 'ok' : ''}` },
     h('div', { class: 'row between' }, h('h3', { style: { margin: 0 } }, done ? "Today's 100% — done" : "Today's 100%"), h('span', { class: 'pill' }, `${core.complete}/${core.eligible}`)),
-    h('div', { class: 'list', style: { marginTop: '8px' } }, core.items.map((i) => h('div', { class: 'item', style: { minHeight: '44px', cursor: 'pointer' }, onclick: go[i.key] },
+    h('div', { class: 'list', style: { marginTop: '8px' } }, core.items.map((i) => h('div', { class: 'item', style: { minHeight: '44px', cursor: 'pointer' }, onclick: () => go[i.key](i) },
       h('span', { class: 'check', role: 'img', 'aria-label': i.state, style: i.state === 'done' ? { background: 'var(--ok)', borderColor: 'var(--ok)', color: '#06120a' } : null }, icon[i.state]),
       h('div', { class: 'grow' }, i.label, (() => { const t = hint[i.key]?.(); return t ? h('div', { class: 'tiny muted' }, t) : null; })()),
       i.state === 'excused' ? h('span', { class: 'tiny muted' }, 'excused') : null))),
