@@ -25,18 +25,18 @@ function overview(root) {
   root.append(h('div', { class: 'card hero' }, h('div', { class: 'row' },
     ring(into / S.levelXp * 100, `L${lv}`, `${into}/${S.levelXp}`),
     h('div', { class: 'grow' }, h('div', { class: 'label' }, 'Rank'), h('div', { class: 'big' }, rank.toUpperCase()), h('div', { class: 'small muted' }, `${xp.toLocaleString()} lifetime XP${nr ? ` · ${nr[1]} at L${nr[0]}` : ''}`),
-      h('div', { class: 'tiny dim', style: { marginTop: '4px' } }, 'Lifetime rank ≠ current performance. Check daily execution below.'),
+      h('div', { class: 'tiny dim', style: { marginTop: '4px' } }, 'Lifetime rank ≠ current performance. Check your daily 100% below.'),
       trainingXp(ev) && !S.countTrainingXp ? h('div', { class: 'tiny acc', style: { marginTop: '4px' } }, `+${trainingXp(ev)} training XP banked before Day 1 (not counted toward rank — change in Settings → XP).`) : null))));
   const days = [...Array(14)].map((_, i) => addDays(today, i - 13)).filter((d) => d >= S.firstUseDate);
-  const ex = days.map((d) => ({ x: d, y: dayStats(app.actions.dayOccurrences(d)).pct }));
+  const ex = days.map((d) => ({ x: d, y: app.actions.core(d).pct }));
   const morningStreak = streak(today, S.firstUseDate, hitMorning, excused);
-  const strengthWeek = st.where('workouts', (w) => w.status === 'complete' && w.date >= weekStart(today)).length;
+  const strengthWeek = new Set(app.actions.workoutHistory().filter((w) => w.date >= weekStart(today) && w.date <= today).map((w) => w.date)).size;
   root.append(h('div', { class: 'grid g2' },
-    h('div', { class: 'stat' }, h('div', { class: 'label' }, "Today's execution"), h('div', { class: 'v' }, (() => { const s = app.actions.stats(today); return s.pct == null ? 'N/A' : `${s.pct}%`; })())),
+    h('div', { class: 'stat' }, h('div', { class: 'label' }, "Today's 100%"), h('div', { class: 'v' }, (() => { const s = app.actions.core(today); return s.pct == null ? 'N/A' : `${Math.round(s.pct)}%`; })()), h('div', { class: 'tiny muted' }, 'Core goals only')),
     h('div', { class: 'stat' }, h('div', { class: 'label' }, 'Morning streak'), h('div', { class: 'v' }, `${morningStreak} 🔥`), h('div', { class: 'tiny muted' }, 'Illness/recovery days pause, not break')),
-    h('div', { class: 'stat' }, h('div', { class: 'label' }, 'Strength this week'), h('div', { class: 'v' }, `${strengthWeek} / ${S.targets.strengthPerWeek}`)),
+    h('div', { class: 'stat' }, h('div', { class: 'label' }, 'Workouts this week'), h('div', { class: 'v' }, `${strengthWeek} / ${S.targets.strengthPerWeek}`)),
     h('div', { class: 'stat' }, h('div', { class: 'label' }, 'Campaign'), h('div', { class: 'v' }, campaignDay(S.campaignStart, today) >= 1 ? `Day ${campaignDay(S.campaignStart, today)}` : `Training · T−${1 - campaignDay(S.campaignStart, today)}`), h('div', { class: 'tiny muted' }, `Day 1 = ${S.campaignStart} · tracking since ${S.firstUseDate}`))));
-  root.append(h('div', { class: 'card' }, h('h3', null, 'Daily execution % (14 days)'), chart([{ name: 'Execution %', points: ex }], { type: 'bar', title: 'Daily execution', target: 100 }), h('div', { class: 'tiny dim' }, 'Completed eligible planned actions ÷ eligible planned actions. Excused/rescheduled/N/A excluded with reasons kept. Days before first use are not shown.')));
+  root.append(h('div', { class: 'card' }, h('h3', null, 'Daily 100% (14 days)'), chart([{ name: 'Core goals %', points: ex }], { type: 'bar', title: 'Daily core goals', target: 100 }), h('div', { class: 'tiny dim' }, 'Core goals done ÷ core goals that applied that day (water, workout, morning, evening task, bedtime — change in Settings → XP). Excused goals are left out. Days before first use are not shown.')));
   const ax = attributeXp(ev);
   root.append(h('div', { class: 'card' }, h('h3', null, 'Attributes'), ATTRIBUTES.map((a) => { const l = levelFor(ax[a], S.levelXp); return h('div', { style: { marginBottom: '8px' } }, h('div', { class: 'row between small' }, h('span', { style: { textTransform: 'capitalize' } }, a), h('span', { class: 'mono' }, `L${l} · ${ax[a]} XP`)), bar((ax[a] % S.levelXp) / S.levelXp * 100)); }),
     h('div', { class: 'tiny dim' }, 'Attributes reflect planned actions completed — never a judgement of worth, parenting, relationship or appearance.')));
@@ -98,7 +98,7 @@ export function weeklyReport(ws) {
   const days = [...Array(7)].map((_, i) => addDays(ws, i)).filter((d) => d >= S.firstUseDate && d <= app.today);
   const occ = st.where('occurrences', (o) => o.date >= ws && o.date <= we).filter(app.actions.constructor.countable);
   const s = dayStats(occ);
-  const wk = st.where('workouts', (w) => w.date >= ws && w.date <= we && w.status === 'complete');
+  const wk = [...new Set(app.actions.workoutHistory().filter((w) => w.date >= ws && w.date <= we).map((w) => w.date))];
   const hyd = days.filter((d) => fluidTotals(app.actions.fluidsOn(d)).total >= app.actions.fluidTarget(d)).length;
   const sl = st.where('sleep', (x) => x.date >= ws && x.date <= we);
   const cf = cashflow(st.all('transactions'), [ws, we]);
@@ -112,7 +112,7 @@ export function weeklyReport(ws) {
   const dates = st.where('occurrences', (o) => o.id.endsWith(':e_date') && o.date >= ws && o.date <= we && o.status === 'complete').length;
   const adj = [];
   if (!days.length) adj.push('Insufficient data this week.');
-  if (wk.length < S.targets.strengthPerWeek && days.length >= 5) adj.push(`Strength ${wk.length}/${S.targets.strengthPerWeek}: move sessions earlier or shorten accessories rather than skipping.`);
+  if (wk.length < S.targets.strengthPerWeek && days.length >= 5) adj.push(`Workouts ${wk.length}/${S.targets.strengthPerWeek}: the rotation waits for you, so just do the next one — 15 minutes is enough.`);
   if (sl.length && sl.reduce((a, b) => a + b.hours, 0) / sl.length < S.sleep.targetMinH) adj.push('Average sleep under target: protect lights-out; later wake after disrupted nights is fine.');
   if (s.skipped > 3) adj.push(`${s.skipped} skipped actions: reschedule instead of skipping, or trim the plan.`);
   if (overdueHh.length > 3) adj.push(`${overdueHh.length} household items overdue: deactivate what doesn't apply or move to backlog.`);
@@ -126,7 +126,7 @@ function reportView(r) {
     L('Days with data', `${r.days}/7`),
     L('Planned / completed / excused+moved', `${r.s.total} / ${r.s.complete} / ${r.s.excused + r.s.deferred + r.s.na}`),
     L('Execution', r.s.pct == null ? 'N/A' : r.s.pct + '%'),
-    L('Strength sessions', `${r.wk} / ${S.targets.strengthPerWeek}`),
+    L('Workouts', `${r.wk} / ${S.targets.strengthPerWeek}`),
     L('Hydration target days', `${r.hyd} / ${r.days}`),
     L('Food logged days', r.food ? `${r.food}` : 'Not logged'),
     L('Avg sleep', r.sleepAvg == null ? 'Insufficient data' : `${round(r.sleepAvg, 1)} h`),

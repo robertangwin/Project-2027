@@ -22,6 +22,7 @@ export async function todayView(root) {
   const occs = actions.dayOccurrences(date);
   const occMap = new Map(occs.map((o) => [o.id, o]));
   const stats = actions.stats(date);
+  const core = actions.core(date);
   const nowMin = localMinutes(store.now(), S.tz);
   const events = store.all('xpEvents');
   const lifetime = lifetimeXp(events), level = levelFor(lifetime, S.levelXp), rank = rankFor(level);
@@ -39,7 +40,7 @@ export async function todayView(root) {
   const overdue = checkBlocks.filter((b) => { const o = occMap.get(b.occId); return o && o.status === 'scheduled' && b.endMin <= nowMin && b.durMin > 0; }).length + openTasks.filter((t) => t.overdue || t.carriedFrom).length;
   const fl = fluidTotals(actions.fluidsOn(date));
   const expectedFluid = (S.hydrationMilestones.filter(([t]) => toMin(t) <= nowMin).pop() || [0, 0])[1];
-  const dayComplete = stats.eligible > 0 && stats.complete === stats.eligible;
+  const dayComplete = core.eligible > 0 && core.complete === core.eligible;
   const ctxName = contextFor({ illness: ov.flags?.illness, earlyWake: ov.flags?.earlyWake, section: current?.section, dayComplete, current, nowMin, bedMin: toMin(S.sleep.bed), hydrationBehind: expectedFluid - fl.total, overdue, idleMin: 0 });
   const msg = message(ctxName, S.commander, date + (current?.id || ''));
   const view = S.viewMode || 'simple';
@@ -61,9 +62,10 @@ export async function todayView(root) {
             h('span', { class: 'pill acc' }, `${rank} · L${level}`),
             h('span', { class: 'pill' }, day < 1 ? `+${xpOnDate(events.map((e) => ({ ...e, training: false })), date)} training XP` : `+${xpOnDate(events, date)} XP today`),
             h('span', { class: 'pill' }, bedMs > 0 ? `${fmtDuration(bedMs)} to lights out` : 'Lights out'))),
-        ring(stats.pct, stats.pct == null ? 'N/A' : `${Math.round(stats.pct)}%`, `${stats.complete}/${stats.eligible} done`)),
+        ring(core.pct, core.pct == null ? 'N/A' : `${Math.round(core.pct)}%`, `${core.complete}/${core.eligible} core`)),
     ),
   );
+  root.append(coreCard(date, core));
   if (msg) root.append(h('div', { class: 'commander', style: { marginBottom: '10px' } }, h('div', { class: 'badge', 'aria-hidden': 'true' }, 'CO'), h('div', { class: 'grow' }, h('div', { class: 'label' }, 'Commander'), h('div', { class: 'msg' }, msg)), S.commander.speech ? h('button', { class: 'iconbtn', 'aria-label': 'Speak message', onclick: () => speak(msg, S.commander) }, '🔊') : null));
 
   // ---------- Banners ----------
@@ -88,7 +90,7 @@ export async function todayView(root) {
   if (next && next !== current) {
     nextCard.append(current ? h('hr') : null, h('div', { class: 'label' }, 'Next action · ', next.start), h('div', { class: 'row' }, h('i', { class: 'catbar', style: { width: '4px', height: '28px', background: catColor(next.cat), borderRadius: '4px' } }), h('div', { class: 'grow', style: { fontWeight: 600 } }, next.title), h('span', { class: 'mono small muted' }, `in ${Math.max(0, Math.round(next.startMin - nowMin))}m`)));
   }
-  if (!current && !next) nextCard.append(h('div', { class: 'label' }, 'Next action'), h('div', null, dayComplete ? 'All planned actions resolved. Stand down.' : 'No more timed blocks today.'), h('button', { class: 'btn sm', style: { marginTop: '8px' }, onclick: () => debrief(date) }, 'End-of-day debrief'));
+  if (!current && !next) nextCard.append(h('div', { class: 'label' }, 'Next action'), h('div', null, dayComplete ? 'Core goals done. 100%. Anything else is bonus.' : 'No more timed blocks today.'), h('button', { class: 'btn sm', style: { marginTop: '8px' }, onclick: () => debrief(date) }, 'End-of-day debrief'));
   // Next 3 actionable
   const next3 = [...upcoming.filter((b) => b !== current).slice(0, 3).map((b) => ({ kind: 'b', b })), ...fit.windows.flatMap((w) => w.items).slice(0, 3).map((t) => ({ kind: 't', t }))].slice(0, 3);
   if (next3.length) nextCard.append(h('hr'), h('div', { class: 'label' }, 'Next 3 actionable'), h('div', { class: 'list' }, next3.map((x) => x.kind === 'b' ? occRow(occMap.get(x.b.occId), x.b, nowMin) : taskRow(x.t))));
@@ -359,7 +361,7 @@ export function briefing(date) {
   const orders = store.where('orders', (o) => o.dueDate && o.dueDate <= date && !['shipped', 'done', 'cancelled'].includes(o.status));
   sheet('Daily briefing', h('div', null,
     h('p', null, h('b', null, plan.tplName), ` · Evening: ${sel.selected.label}`),
-    h('p', { class: 'small muted' }, `Strength: ${S.evening[['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'][(new Date(date).getUTCDay() + 6) % 7]].strength || 'rest day'} · Fluids target ${actions.fluidTarget(date)} mL · Protein ${S.targets.protein} g`),
+    h('p', { class: 'small muted' }, `Workout: ${(() => { const k = actions.workoutKeyFor(date) || S.evening[['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'][(new Date(date).getUTCDay() + 6) % 7]].strength; return k ? S.workoutTemplates[k]?.name || k : 'rest day'; })()} · Fluids target ${actions.fluidTarget(date)} mL · Protein ${S.targets.protein} g`),
     h('h2', { class: 'h' }, 'Fixed commitments'), plan.blocks.filter((b) => b.fixed || b.protected).map((b) => h('div', { class: 'small' }, `${b.start} ${b.title}`)), events.map((e) => h('div', { class: 'small' }, `📅 ${e.start || ''} ${e.title}`)),
     h('h2', { class: 'h' }, 'Deadlines (7 days)'), due.length ? due.map((a) => h('div', { class: 'small' }, `📚 ${a.title} — ${a.due}`)) : h('div', { class: 'small muted' }, 'None entered.'),
     bills.map((b) => h('div', { class: 'small' }, `💳 ${b.name} — ${b.nextDue}`)), orders.map((o) => h('div', { class: 'small' }, `🖨️ ${o.title || 'Order'} due`)),
@@ -382,4 +384,32 @@ export function debrief(date) {
     h('div', { class: 'stat' }, h('div', { class: 'label' }, 'Excused / moved'), h('div', { class: 'v' }, `${st.excused + st.na}/${st.deferred}`)),
     h('div', { class: 'stat' }, h('div', { class: 'label' }, 'Time logged'), h('div', { class: 'v' }, `${st.actualMin}m`)),
     h('div', { class: 'small muted', style: { gridColumn: '1/-1' } }, `Execution ${st.pct == null ? 'N/A' : st.pct + '%'} · planned ${st.plannedMin} min · skipped ${st.skipped} · open ${st.open}. Priorities done: ${(ov.prioritiesDone || []).filter(Boolean).length}/3.`)) });
+}
+
+// ---------- Today's 100% ----------
+function coreCard(date, core) {
+  const { actions } = app;
+  const icon = { done: '✓', open: '', excused: '–' };
+  const go = {
+    water: () => app.go('health/hydration'),
+    workout: () => app.go('health/training'),
+    morning: () => { const el = document.querySelector('details.sect'); if (el) { el.open = true; el.scrollIntoView({ behavior: 'smooth' }); } },
+    evening: () => { const o = actions.s.get('occurrences', `blk:${date}:e_mission`) || actions.s.get('occurrences', `blk:${date}:e_date`); if (o) actions.toggle(o.id); },
+    bedtime: () => { const o = actions.dayOccurrences(date).find((x) => x.kind === 'block' && x.xpRule === 'bedtime'); if (o) actions.toggle(o.id); },
+  };
+  const hint = {
+    water: () => { const t = actions.fluidTarget(date), d = fluidTotals(actions.fluidsOn(date)).total; return `${d} / ${t} mL`; },
+    workout: () => { const k = actions.workoutKeyFor(date); return k ? app.settings.workoutTemplates[k]?.name || '' : ''; },
+    morning: () => { const m = actions.dayOccurrences(date).filter((o) => o.kind === 'block' && o.section === 'morning'); return `${m.filter((o) => o.status === 'complete').length}/${m.length} morning blocks`; },
+    evening: () => { const o = actions.s.get('occurrences', `blk:${date}:e_mission`) || actions.s.get('occurrences', `blk:${date}:e_date`); return o ? o.title.replace(/^Evening mission: /, '') : ''; },
+    bedtime: () => '',
+  };
+  const done = core.eligible > 0 && core.complete === core.eligible;
+  return h('div', { class: `card ${done ? 'ok' : ''}` },
+    h('div', { class: 'row between' }, h('h3', { style: { margin: 0 } }, done ? "Today's 100% — done" : "Today's 100%"), h('span', { class: 'pill' }, `${core.complete}/${core.eligible}`)),
+    h('div', { class: 'list', style: { marginTop: '8px' } }, core.items.map((i) => h('div', { class: 'item', style: { minHeight: '44px', cursor: 'pointer' }, onclick: go[i.key] },
+      h('span', { class: 'check', role: 'img', 'aria-label': i.state, style: i.state === 'done' ? { background: 'var(--ok)', borderColor: 'var(--ok)', color: '#06120a' } : null }, icon[i.state]),
+      h('div', { class: 'grow' }, i.label, (() => { const t = hint[i.key]?.(); return t ? h('div', { class: 'tiny muted' }, t) : null; })()),
+      i.state === 'excused' ? h('span', { class: 'tiny muted' }, 'excused') : null))),
+    h('div', { class: 'tiny dim', style: { marginTop: '6px' } }, core.bonus ? `+${core.bonus} bonus done. ` : '', 'Only these count toward 100%. Everything else is bonus. Change the list in Settings → XP.'));
 }

@@ -131,7 +131,7 @@ function nutrition(root) {
       h('div', { class: 'grid g2' }, MAC.map(([k, l, u]) => { const tg = S.targets[k]; return h('div', null, h('div', { class: 'row between small' }, h('span', null, l), h('span', { class: 'mono' }, `${round(t[k])}${tg ? ' / ' + tg : ''} ${u}`)), bar(tg ? (t[k] / tg) * 100 : 0, t[k] >= tg ? 'ok' : '')); })),
       t.alcoholKcal ? h('div', { class: 'small muted', style: { marginTop: '6px' } }, `Includes ${round(t.alcoholKcal)} kcal from alcohol.`) : null,
       h('p', { class: 'tiny dim' }, 'Targets are a trial estimate (not a prescription). No reward for eating below target. Missed a meal? No shame — adjust and carry on.')));
-    const strength = !!S.evening[dayKey(date)]?.strength;
+    const strength = !!(app.actions.workoutKeyFor(date) || S.evening[dayKey(date)]?.strength);
     const meals = S.meals.filter((m) => strength || !m.trainingOnly);
     const shake = S.meals.find((m) => m.trainingOnly);
     const extra = !strength && shake ? Math.round(shake.protein / meals.length) : 0;
@@ -260,17 +260,21 @@ function training(root) {
   const sub = app.ui.trTab || 'session';
   root.append(seg([['session', 'Session'], ['history', 'History'], ['records', 'Records'], ['equipment', 'Equipment'], ['cardio', 'Cardio']], sub, (v) => { app.ui.trTab = v; app.render(); }), h('div', { style: { height: '10px' } }));
   if (sub === 'session') {
-    if (active) { root.append(restBanner()); workoutLogger(root, active); return; }
-    const todayKey = S.evening[dayKey(date)]?.strength;
+    if (active) { if (S.workoutTemplates[active.templateKey]?.simple) simpleLogger(root, active); else { root.append(restBanner()); workoutLogger(root, active); } return; }
+    const rotKey = app.actions.workoutKeyFor(date);
+    const todayKey = rotKey || S.evening[dayKey(date)]?.strength;
+    const doneToday = st.where('workouts', (w) => w.date === date && w.status === 'complete');
     const ov = app.actions.override(date);
-    root.append(h('div', { class: 'card hero' }, h('div', { class: 'label' }, 'Today'), h('h3', null, todayKey ? `${S.workoutTemplates[todayKey]?.name} scheduled` : 'Rest day — recovery counts'),
+    const rot = (S.training?.rotation || []).filter((k) => S.workoutTemplates[k]);
+    const tw = todayKey ? S.workoutTemplates[todayKey] : null;
+    root.append(h('div', { class: 'card hero' }, h('div', { class: 'label' }, doneToday.length ? 'Today · done ✓' : 'Today'), h('h3', null, tw ? tw.name : 'Rest day — recovery counts'),
+      rot.length ? h('div', { class: 'small muted' }, 'Rotation: ', rot.map((k, i) => h('span', { class: k === todayKey ? 'acc' : '' }, (i ? ' → ' : '') + S.workoutTemplates[k].name)), '. Missed a day? It just waits for you.') : null,
       ov?.flags?.illness ? h('div', { class: 'badc small' }, 'Illness flagged. Recovery is the assignment. Do not train through an injury.') : null,
-      h('div', { class: 'grid g2', style: { marginTop: '10px' } }, Object.entries(S.workoutTemplates).map(([k, w]) => h('button', { class: `btn ${k === todayKey ? 'primary' : ''}`, onclick: () => startWorkout(k) }, `Start ${w.name}`)))));
-    root.append(h('div', { class: 'card flat small muted' }, 'Loads appropriate for occasional training, ~1–3 reps in reserve, good form. No 1RM testing. Stop for chest pain, fainting or serious symptoms and seek medical help. Edit exercises in Settings → Training.'));
-    for (const [k, w] of Object.entries(S.workoutTemplates)) {
-      const est = w.exercises.reduce((s, e) => s + e.sets * ((e.unit === 'sec' ? 45 : 40) + e.rest) * (e.each ? 2 : 1), 0) / 60 + 8;
-      root.append(h('details', { class: 'sect' }, h('summary', null, w.name, h('span', { class: 'pill', style: { marginLeft: '8px' } }, `~${Math.round(est)} min`)), h('div', { class: 'body' }, w.exercises.map((e) => h('div', { class: 'small', style: { padding: '4px 0' } }, `${e.name} ${e.sets}×${e.repMin}–${e.repMax}${e.unit === 'sec' ? 's' : ''}${e.each ? ' each' : ''} · rest ${e.rest}s${e.alt ? ` · alt: ${e.alt}` : ''}`)))));
-    }
+      tw ? h('div', { class: 'list', style: { marginTop: '8px' } }, tw.exercises.map((e) => h('div', { class: 'small', style: { padding: '4px 0' } }, '• ', e.name, h('span', { class: 'muted' }, ` — ${repLabel(e)}`)))) : null,
+      tw ? h('button', { class: 'btn primary block', style: { marginTop: '10px' }, onclick: () => startWorkout(todayKey) }, doneToday.length ? `Do ${tw.name} again` : `Start ${tw.name}`) : null,
+      h('details', { style: { marginTop: '10px' } }, h('summary', { class: 'small muted' }, 'Do a different one today'),
+        h('div', { class: 'grid g2', style: { marginTop: '8px' } }, Object.entries(S.workoutTemplates).filter(([k]) => k !== todayKey).map(([k, w]) => h('button', { class: 'btn', onclick: () => startWorkout(k) }, w.name))))));
+    root.append(h('div', { class: 'card flat small muted' }, 'Warm up for a minute or two. Go to failure with good form — a set ends when your form breaks, not when it hurts. Stop for chest pain, dizziness, fainting or joint pain and get medical help if needed. Edit exercises and the rotation in Settings → Training.'));
   }
   if (sub === 'history') {
     const ws = st.where('workouts', (w) => w.status !== 'active').sort((a, b) => b.startTs - a.startTs);
@@ -295,6 +299,12 @@ function training(root) {
   if (sub === 'cardio') activity(root, true);
 }
 
+export function repLabel(e) {
+  const unit = e.unit === 'sec' ? ' (hold)' : '';
+  const reps = e.toFailure || e.repMin == null ? 'to failure' + unit : `${e.repMin}–${e.repMax}${e.unit === 'sec' ? 's' : ''}`;
+  return `${e.sets} × ${reps}${e.each ? ', each side' : ''}`;
+}
+
 async function startWorkout(key) {
   const S = app.settings, st = app.store, date = app.today;
   const w = S.workoutTemplates[key];
@@ -305,7 +315,7 @@ async function startWorkout(key) {
     const unsupported = ex.requires && eq.find((e) => e.name === ex.requires)?.available === false;
     const name = unsupported && ex.alt ? ex.alt : ex.name;
     const last = prev?.sets?.filter((s) => s.exId === ex.id) || [];
-    for (let i = 1; i <= ex.sets; i++) sets.push({ exId: ex.id, exName: name, setNo: i, planned: `${ex.repMin}–${ex.repMax}${ex.unit === 'sec' ? 's' : ''}`, load: last[i - 1]?.load ?? null, reps: null, rir: null, done: false, substituted: unsupported && !!ex.alt });
+    for (let i = 1; i <= ex.sets; i++) sets.push({ exId: ex.id, exName: name, setNo: i, planned: ex.toFailure || ex.repMin == null ? 'failure' : `${ex.repMin}–${ex.repMax}${ex.unit === 'sec' ? 's' : ''}`, load: last[i - 1]?.load ?? null, reps: null, rir: null, done: false, substituted: unsupported && !!ex.alt });
   }
   await st.put('workouts', { date, templateKey: key, name: w.name, startTs: st.now(), status: 'active', sets, notes: '' });
   app.ui.trTab = 'session'; app.go('health/training');
@@ -331,7 +341,7 @@ function workoutLogger(root, w) {
     const cur = rows[0].exName;
     const card = h('div', { class: 'card' },
       h('div', { class: 'row between' }, h('h3', { style: { margin: 0 } }, cur, rows[0].substituted ? h('span', { class: 'pill warn', style: { marginLeft: '6px' } }, 'sub') : null),
-        h('span', { class: 'small muted' }, `${ex.sets}×${ex.repMin}–${ex.repMax}${ex.unit === 'sec' ? 's' : ''}${ex.each ? ' each' : ''} · ${ex.rest}s`)),
+        h('span', { class: 'small muted' }, `${repLabel(ex)} · ${ex.rest}s`)),
       prevSets.length ? h('div', { class: 'tiny muted' }, 'Last: ', prevSets.filter((s) => s.done).map((s) => `${s.load ?? '—'}×${s.reps ?? '—'}`).join(', ')) : h('div', { class: 'tiny muted' }, 'No previous data — pick a load you can do with good form.'),
       h('div', { class: `tiny ${sug.action === 'increase' ? 'ok' : sug.action === 'reduce' ? 'warnc' : 'muted'}` }, '➜ ', sug.why, sug.action === 'increase' && sug.load ? h('button', { class: 'btn sm', style: { marginLeft: '6px', minHeight: '28px' }, onclick: () => { rows.forEach((r) => { if (!r.done) r.load = sug.load; }); save(false); } }, 'Approve') : null),
       h('div', { class: 'setrow tiny muted', style: { marginTop: '8px' } }, h('span', null, 'Set'), h('span', null, 'kg'), h('span', null, ex.unit === 'sec' ? 'sec' : 'reps'), h('span', null, 'RIR'), h('span')),
@@ -354,6 +364,39 @@ function workoutLogger(root, w) {
       h('button', { class: 'btn', onclick: async () => { const remaining = tpl.exercises.slice(-2).map((e) => e.id); w.sets = w.sets.filter((s) => s.done || !remaining.includes(s.exId)); await save(false); toast('Shortened: last accessories removed for today.'); } }, '✂ Shorten (drop accessories)'),
       h('button', { class: 'btn danger', onclick: async () => { if (await confirmDialog('Stop safely?', 'Stopping is always allowed. Partial sets are kept. Seek medical help for chest pain, fainting or serious symptoms.', { ok: 'Stop' })) { w.status = 'stopped'; w.endTs = st.now(); await save(false); } } }, '■ Stop safely'),
       h('button', { class: 'btn ghost', onclick: async () => { if (await confirmDialog('Discard session?', 'Deletes this in-progress session.', { ok: 'Discard', danger: true })) await st.remove('workouts', w.id); } }, 'Discard'))));
+}
+
+/** Quick workout: one tick per exercise. Reps are optional. Finishes itself when everything is ticked. */
+function simpleLogger(root, w) {
+  const S = app.settings, st = app.store;
+  const tpl = S.workoutTemplates[w.templateKey];
+  const save = (silent = true) => st.put('workouts', w, { silent });
+  const elapsedEl = h('span', { class: 'mono' });
+  const tick = () => { elapsedEl.textContent = fmtClock(st.now() - w.startTs); };
+  elapsedEl.dataset.tickfn = '1'; elapsedEl._tick = tick; tick();
+  const finish = async () => { await save(); await app.actions.completeWorkout(w.id); beep('xp', S.commander.sound); toast(`${w.name} done. Core goal ticked.`); };
+  const exs = tpl.exercises.filter((ex) => w.sets.some((s) => s.exId === ex.id));
+  const doneCount = () => exs.filter((ex) => w.sets.filter((s) => s.exId === ex.id).every((s) => s.done)).length;
+  const countEl = h('span', { class: 'pill' });
+  const upd = () => { countEl.textContent = `${doneCount()}/${exs.length}`; };
+  upd();
+  root.append(h('div', { class: 'card hero' }, h('div', { class: 'row between' }, h('div', null, h('div', { class: 'label' }, 'Workout'), h('h3', { style: { margin: 0 } }, w.name)), h('div', { class: 'big' }, elapsedEl)),
+    h('div', { class: 'row between', style: { marginTop: '6px' } }, h('div', { class: 'small muted' }, 'Each exercise: sets to failure, good form. Tick it when done.'), countEl)));
+  root.append(h('div', { class: 'card' }, h('div', { class: 'list' }, exs.map((ex) => {
+    const rows = w.sets.filter((s) => s.exId === ex.id);
+    const name = rows[0].exName;
+    const isDone = () => rows.every((r) => r.done);
+    const chk = h('button', { class: 'check', role: 'checkbox', 'aria-checked': String(isDone()), 'aria-label': `${name} done`, style: { width: '40px', height: '40px' }, onclick: async () => {
+      const v = !isDone(); rows.forEach((r) => { r.done = v; }); chk.setAttribute('aria-checked', String(v)); chk.textContent = v ? '✓' : ''; upd(); await save();
+      if (v) beep('ok', S.commander.sound);
+      if (doneCount() === exs.length) await finish();
+    } }, isDone() ? '✓' : '');
+    const reps = h('details', null, h('summary', { class: 'tiny muted' }, 'Log reps (optional)'), h('div', { class: 'row wrap', style: { marginTop: '4px' } }, rows.map((r) => h('input', { type: 'number', inputmode: 'numeric', style: { width: '80px' }, value: r.reps ?? '', placeholder: `Set ${r.setNo}`, 'aria-label': `${name} set ${r.setNo} ${ex.unit === 'sec' ? 'seconds' : 'reps'}`, oninput: (e) => { r.reps = e.target.value === '' ? null : Number(e.target.value); save(); } }))));
+    return h('div', { class: 'item', style: { alignItems: 'flex-start' } }, chk, h('div', { class: 'grow' }, h('div', { style: { fontWeight: 600 } }, name), h('div', { class: 'tiny muted' }, repLabel(ex)), reps));
+  }))));
+  root.append(h('div', { class: 'grid g2' },
+    h('button', { class: 'btn primary', onclick: finish }, 'Finish workout'),
+    h('button', { class: 'btn ghost', onclick: async () => { if (await confirmDialog('Discard workout?', 'Deletes this in-progress workout.', { ok: 'Discard', danger: true })) await st.remove('workouts', w.id); } }, 'Discard')));
 }
 
 // ---------------- Body ----------------

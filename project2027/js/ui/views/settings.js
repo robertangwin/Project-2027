@@ -5,7 +5,7 @@ import { WEEKDAY_NAMES, toMin } from '../../core/time.js';
 import { makeSnapshot, validateSnapshot, previewImport, migrateSnapshot, toCSV, download } from '../../core/backup.js';
 import { deepMerge, uid } from '../../core/store.js';
 import { message, speak } from '../../core/coach.js';
-import { eveningCapacity, labelFor } from '../../core/schedule.js';
+import { eveningCapacity, labelFor, CORE_GOALS } from '../../core/schedule.js';
 import { buildIcs } from '../../core/ics.js';
 
 const TABS = [['profile', 'Profile'], ['schedule', 'Schedule'], ['evening', 'Evening'], ['health', 'Health'], ['training', 'Training'], ['commander', 'Commander'], ['xp', 'XP'], ['household', 'Planning'], ['appearance', 'Display'], ['data', 'Data'], ['about', 'About']];
@@ -82,7 +82,7 @@ function evening(root) {
   const prioOpts = [['', '—'], ...Object.keys(MISSION_TYPES).filter((k) => !['recovery', 'prep'].includes(k)).map((k) => [k, labelFor(k, S)])];
   const cap = eveningCapacity(S);
   root.append(h('div', { class: 'card' }, h('h3', null, 'Evening routine & three-choice priorities'), h('p', { class: 'small muted' }, `Capacity: ${cap.total / 60} h/week (Sun excluded), of which ${cap.gaming / 60} h protected gaming → ${(cap.work / 60).toFixed(1)} h work.`),
-    DAY_KEYS.map((dk, i) => { const ev = S.evening[dk]; return h('div', { class: 'card flat', style: { padding: '10px' } }, h('div', { class: 'row between' }, h('b', null, WEEKDAY_NAMES[i]), h('select', { style: { width: '150px' }, 'aria-label': `${dk} strength`, onchange: (e) => app.store.saveSettings((s) => { s.evening[dk].strength = e.target.value || null; return s; }) }, strengthOpts.map(([v, l]) => h('option', { value: v, selected: (ev.strength || '') === v }, l)))),
+    DAY_KEYS.map((dk, i) => { const ev = S.evening[dk]; return h('div', { class: 'card flat', style: { padding: '10px' } }, h('div', { class: 'row between' }, h('b', null, WEEKDAY_NAMES[i]), ((S.training?.rotation || []).length ? h('span', { class: 'tiny muted' }, 'Workout: next in rotation') : h('select', { style: { width: '150px' }, 'aria-label': `${dk} strength`, onchange: (e) => app.store.saveSettings((s) => { s.evening[dk].strength = e.target.value || null; return s; }) }, strengthOpts.map(([v, l]) => h('option', { value: v, selected: (ev.strength || '') === v }, l))))),
       h('div', { class: 'grid g3', style: { marginTop: '6px' } }, [0, 1, 2].map((p) => h('select', { 'aria-label': `${dk} priority ${p + 1}`, onchange: (e) => app.store.saveSettings((s) => { const arr = [...(s.evening[dk].priorities || [])]; arr[p] = e.target.value; s.evening[dk].priorities = arr.filter(Boolean); return s; }) }, prioOpts.map(([v, l]) => h('option', { value: v, selected: (ev.priorities[p] || '') === v }, `P${p + 1}: ${l}`)))))); }),
     h('p', { class: 'tiny dim' }, 'Engine picks the first eligible item and shows why. Unknown modules prompt for availability rather than being treated as empty. Protected time is never silently replaced.')));
   root.append(h('div', { class: 'card' }, h('h3', null, 'Module availability'), ['study', 'cars', 'spe3dy'].map((k) => h('div', { class: 'row between', style: { marginBottom: '8px' } }, h('span', null, labelFor(k, S)), seg([['available', 'Available'], ['unavailable', 'Unavailable'], ['unknown', 'Unknown']], S.availability[k], (v) => save({ availability: { [k]: v } }))))));
@@ -113,14 +113,32 @@ function training(root) {
     ...w.exercises.map((e, i) => h('div', { class: 'card flat', style: { padding: '10px' } },
       h('input', { type: 'text', value: e.name, 'aria-label': 'Exercise', oninput: (ev) => { e.name = ev.target.value; } }),
       h('div', { class: 'grid g4', style: { marginTop: '6px' } },
-        ...[['sets', 'Sets'], ['repMin', 'Min'], ['repMax', 'Max'], ['rest', 'Rest s']].map(([k, l]) => h('label', { class: 'tiny muted' }, l, h('input', { type: 'number', value: e[k], oninput: (ev) => { e[k] = Number(ev.target.value); } })))),
+        ...[['sets', 'Sets'], ['repMin', 'Min reps'], ['repMax', 'Max reps'], ['rest', 'Rest s']].map(([k, l]) => h('label', { class: 'tiny muted' }, l, h('input', { type: 'number', value: e[k] ?? '', placeholder: k === 'repMin' || k === 'repMax' ? 'fail' : '', oninput: (ev) => { e[k] = ev.target.value === '' ? null : Number(ev.target.value); if (k === 'repMin' || k === 'repMax') e.toFailure = e.repMin == null; } })))),
       h('div', { class: 'grid g2', style: { marginTop: '6px' } }, h('input', { type: 'text', value: e.alt || '', placeholder: 'Substitution', oninput: (ev) => { e.alt = ev.target.value; } }), h('input', { type: 'text', value: e.requires || '', placeholder: 'Requires equipment (name)', oninput: (ev) => { e.requires = ev.target.value || null; } })),
       h('div', { class: 'row', style: { marginTop: '6px' } }, h('select', { style: { width: '120px' }, onchange: (ev) => { e.unit = ev.target.value; } }, ['reps', 'sec'].map((u) => h('option', { selected: e.unit === u }, u))), h('label', { class: 'row tiny' }, h('input', { type: 'checkbox', checked: e.each, onchange: (ev) => { e.each = ev.target.checked; } }), 'each side'), h('span', { class: 'grow' }), h('button', { class: 'btn sm ghost', onclick: () => { w.exercises.splice(i, 1); draw(); } }, 'Remove')))),
-    h('div', { class: 'row' }, h('button', { class: 'btn sm', onclick: () => { w.exercises.push({ id: 'ex' + Date.now().toString(36), name: 'New exercise', sets: 3, repMin: 8, repMax: 12, unit: 'reps', rest: 90 }); draw(); } }, '+ Exercise'), h('button', { class: 'btn primary', onclick: () => app.store.saveSettings((s) => { s.workoutTemplates[key] = w; return s; }).then(() => toast('Routine saved')) }, 'Save routine')));
+    h('div', { class: 'row' }, h('button', { class: 'btn sm', onclick: () => { w.exercises.push({ id: 'ex' + Date.now().toString(36), name: 'New exercise', sets: 2, repMin: null, repMax: null, toFailure: true, unit: 'reps', rest: 45 }); draw(); } }, '+ Exercise'), h('button', { class: 'btn primary', onclick: () => app.store.saveSettings((s) => { s.workoutTemplates[key] = w; return s; }).then(() => toast('Routine saved')) }, 'Save routine')));
   draw();
   root.append(h('div', { class: 'card' }, h('h3', null, 'Training routines'), seg(Object.entries(S.workoutTemplates).map(([k, x]) => [k, x.name]), key, (v) => { app.ui.woSel = v; app.render(); }),
     h('label', { class: 'field', style: { marginTop: '10px' } }, h('span', null, 'Routine name'), h('input', { type: 'text', value: w.name, oninput: (e) => { w.name = e.target.value; } })), body,
-    h('p', { class: 'tiny dim' }, 'Default 3 working sets (2 for leg extension/split squat). If an exercise "requires" equipment marked unavailable in Equipment, its substitution is used automatically.')));
+    h('p', { class: 'tiny dim' }, 'Leave Min/Max reps empty for "to failure". If an exercise "requires" equipment marked unavailable in Equipment, its substitution is used automatically.')));
+  rotationCard(root);
+}
+
+function rotationCard(root) {
+  const S = app.settings;
+  const rot = (S.training?.rotation || []).filter((k) => S.workoutTemplates[k]);
+  const saveRot = (r) => app.store.saveSettings((s) => { s.training = { ...(s.training || {}), rotation: r }; return s; });
+  const others = Object.entries(S.workoutTemplates).filter(([k]) => !rot.includes(k));
+  root.append(h('div', { class: 'card' }, h('h3', null, 'Workout rotation'),
+    h('p', { class: 'small muted' }, 'One workout a day, in this order, then back to the top. A missed day never skips one; it waits for you. With 4 in the rotation each muscle group gets 3 days off.'),
+    rot.length ? h('div', { class: 'list' }, rot.map((k, i) => h('div', { class: 'item', style: { minHeight: '44px' } }, h('span', { class: 'mono' }, `${i + 1}.`), h('div', { class: 'grow' }, S.workoutTemplates[k].name),
+      h('button', { class: 'btn sm ghost', disabled: i === 0, 'aria-label': 'Move up', onclick: () => { const r = [...rot]; [r[i - 1], r[i]] = [r[i], r[i - 1]]; saveRot(r); } }, '↑'),
+      h('button', { class: 'btn sm ghost', disabled: i === rot.length - 1, 'aria-label': 'Move down', onclick: () => { const r = [...rot]; [r[i + 1], r[i]] = [r[i], r[i + 1]]; saveRot(r); } }, '↓'),
+      h('button', { class: 'btn sm ghost', 'aria-label': 'Remove from rotation', onclick: () => saveRot(rot.filter((x) => x !== k)) }, '✕')))) : h('p', { class: 'small' }, 'Rotation is off: workouts follow the per-day choice in Settings → Evening.'),
+    others.length ? h('div', { class: 'row wrap', style: { marginTop: '8px' } }, others.map(([k, w]) => h('button', { class: 'btn sm', onclick: () => saveRot([...rot, k]) }, `+ ${w.name}`))) : null,
+    h('div', { class: 'row wrap', style: { marginTop: '8px' } },
+      h('label', { class: 'tiny muted' }, 'Minutes per workout ', h('input', { type: 'number', min: 5, max: 60, style: { width: '80px' }, value: S.training?.minutes || 15, onchange: (e) => app.store.saveSettings((s) => { s.training = { ...(s.training || {}), minutes: Math.max(5, Number(e.target.value) || 15) }; return s; }) })),
+      h('button', { class: 'btn sm', onclick: () => app.store.saveSettings((s) => { const k = 'w' + Date.now().toString(36); s.workoutTemplates[k] = { name: 'New routine', simple: true, exercises: [] }; app.ui.woSel = k; return s; }) }, '+ New routine'))));
 }
 
 function commander(root) {
@@ -157,8 +175,18 @@ function icsCard() {
     h('p', { class: 'tiny dim' }, 'Tip: create a calendar called "P2027" first and add the events to it, so you can delete and re-import cleanly after changing your schedule. Calendar events don\'t update by themselves when you edit the plan.'));
 }
 
+function coreGoalsCard(root) {
+  const S = app.settings;
+  const goals = S.coreGoals || [];
+  const byKey = new Map(goals.map((g) => [g.key, g]));
+  const set = (key, enabled) => app.store.saveSettings((s) => { const list = Object.keys(CORE_GOALS).map((k) => ({ ...(byKey.get(k) || { key: k }), key: k, enabled: k === key ? enabled : byKey.get(k)?.enabled !== false && byKey.has(k) })); s.coreGoals = list; return s; });
+  root.append(h('div', { class: 'card' }, h('h3', null, "What counts toward 100%"), h('p', { class: 'small muted' }, 'Finish these and the day is 100%. Everything else you tick is bonus XP and never lowers your score.'),
+    Object.entries(CORE_GOALS).map(([k, label]) => h('label', { class: 'togrow' }, h('span', null, label), h('input', { type: 'checkbox', class: 'tog', checked: byKey.has(k) && byKey.get(k).enabled !== false, onchange: (e) => set(k, e.target.checked) })))));
+}
+
 function xp(root) {
   const S = app.settings;
+  coreGoalsCard(root);
   const rules = structuredClone(S.xpRules);
   root.append(h('div', { class: 'card' }, h('h3', null, 'XP values'), h('p', { class: 'small muted' }, 'Edits apply to future awards; existing ledger entries are not re-awarded retroactively.'),
     h('div', { class: 'tablewrap' }, h('table', { class: 't' }, h('tr', null, h('th', null, 'Action'), h('th', null, 'Attribute'), h('th', { class: 'n' }, 'XP')),
