@@ -66,7 +66,7 @@ test('weekly templates: Monday home + study-first; kindy times; Sunday date; Sat
   assert.equal(independentPlay(fri.blocks), 120);
   const sun = a.plan('2026-12-20');
   const date = sun.blocks.find((b) => b.id === 'e_date');
-  assert.ok(date && date.protected && date.start === '19:15');
+  assert.ok(date && date.protected && date.start === '19:30'); // 15-min workout + weekly review first
   const sat = a.plan('2026-12-19');
   assert.equal(sat.blocks.find((b) => b.id === 'e_mission').mission, 'gaming');
   // Monday study first (study available with work)
@@ -80,12 +80,66 @@ test('weekly templates: Monday home + study-first; kindy times; Sunday date; Sat
   assert.equal(a.plan('2026-12-23').tplKey, 'kindyFull');
 });
 
-test('evening capacity is 7.5h incl. gaming (6.5h work)', async () => {
+test('evening capacity with the daily 15-min workout: 10.5h incl. gaming', async () => {
   const { store } = await mk();
   const cap = eveningCapacity(store.settings);
-  assert.equal(cap.total, 450);
-  assert.equal(cap.gaming, 60);
-  assert.equal(cap.work, 390);
+  assert.equal(cap.total, 630);
+  assert.equal(cap.gaming, 105);
+  assert.equal(cap.work, 525);
+  // Rotation off: original schedule (7.5h incl. 1h gaming)
+  await store.saveSettings({ training: { rotation: [] } });
+  const old = eveningCapacity(store.settings);
+  assert.equal(old.total, 450); assert.equal(old.gaming, 60);
+});
+
+test('workout rotation: next after last done, waits on missed days, 4-day cycle', async () => {
+  const { a, store } = await mk();
+  const d1 = '2027-01-01';
+  assert.equal(a.workoutKeyFor(d1), 'chestTri');
+  assert.equal(a.plan(d1).blocks.find((b) => b.id === 'e_strength').title, 'Workout: Chest & triceps');
+  await a.ensureDay(d1);
+  await a.setStatus(`blk:${d1}:e_strength`, 'complete');
+  assert.equal(a.workoutKeyFor(d1), 'chestTri');
+  assert.equal(a.workoutKeyFor('2027-01-02'), 'backBi');
+  assert.equal(a.workoutKeyFor('2027-01-05'), 'backBi'); // missed days: still waiting
+  await store.put('workouts', { id: 'w1', date: '2027-01-03', templateKey: 'backBi', name: 'Back & biceps', status: 'complete', startTs: 1, endTs: 2, sets: [] });
+  assert.equal(a.workoutKeyFor('2027-01-04'), 'legs');
+  await store.put('workouts', { id: 'w2', date: '2027-01-04', templateKey: 'legs', name: 'Legs', status: 'complete', startTs: 3, endTs: 4, sets: [] });
+  await store.put('workouts', { id: 'w3', date: '2027-01-05', templateKey: 'core', name: 'Core', status: 'complete', startTs: 5, endTs: 6, sets: [] });
+  assert.equal(a.workoutKeyFor('2027-01-06'), 'chestTri'); // wraps around
+  const tpl = store.settings.workoutTemplates;
+  for (const k of ['chestTri', 'backBi', 'legs', 'core']) assert.equal(tpl[k].exercises.length, 5);
+  assert.ok(!tpl.upperA, 'old long routines removed');
+});
+
+test('daily 100% counts only the 5 core goals; extras are bonus', async () => {
+  const { a, store } = await mk();
+  const d = '2027-01-02';
+  await a.ensureDay(d);
+  let c = a.core(d);
+  assert.equal(c.total, 5); assert.equal(c.complete, 0); assert.equal(c.pct, 0);
+  // water
+  await store.put('fluids', { id: 'f1', date: d, ts: 1, ml: a.fluidTarget(d), type: 'water' });
+  // workout, evening task, bedtime
+  await a.setStatus(`blk:${d}:e_strength`, 'complete');
+  await a.setStatus(`blk:${d}:e_mission`, 'complete');
+  const bed = a.dayOccurrences(d).find((o) => o.xpRule === 'bedtime');
+  await a.setStatus(bed.id, 'complete');
+  c = a.core(d);
+  assert.equal(c.complete, 4, JSON.stringify(c.items));
+  assert.equal(c.pct, 80);
+  for (const o of a.dayOccurrences(d).filter((o) => o.section === 'morning' && o.kind === 'block')) await a.setStatus(o.id, 'complete');
+  c = a.core(d);
+  assert.equal(c.pct, 100);
+  assert.ok(a.stats(d).pct < 100, 'all-actions % is still lower — the rest is bonus');
+  // Illness excuses the workout instead of lowering the score
+  const d2 = '2027-01-03';
+  await a.setOverride(d2, { flags: { illness: true } });
+  assert.equal(a.core(d2).items.find((i) => i.key === 'workout').state, 'excused');
+  assert.equal(a.core(d2).eligible, 4);
+  // Owner can drop a goal
+  await store.saveSettings({ coreGoals: store.settings.coreGoals.map((g) => (g.key === 'morning' ? { ...g, enabled: false } : g)) });
+  assert.equal(a.core(d).total, 4);
 });
 
 // ---- 3. Engine ----

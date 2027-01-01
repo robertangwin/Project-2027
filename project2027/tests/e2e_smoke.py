@@ -84,16 +84,19 @@ with sync_playwright() as p:
     txt = page.inner_text('main')
     check('$1,000.00' in txt and '66.67%' in txt and '$100.00' in txt, 'car detail: $1,000 profit, 66.67% ROI, $100/h')
 
-    # Workout flow
+    # Workout flow: quick rotation workout, one tick per exercise, finishes itself
     page.goto(BASE + '#/health/training'); page.wait_for_timeout(300)
-    page.click('button:has-text("Start Upper A")'); page.wait_for_timeout(400)
-    check(page.query_selector('.setrow input') is not None, 'workout logger opened')
-    inputs = page.query_selector_all('.setrow input')
-    inputs[0].fill('12'); inputs[1].fill('10')
-    page.query_selector_all('.setrow .check')[0].click(); page.wait_for_timeout(300)
-    check('rest' in page.inner_text('main').lower() and page.is_visible('.timerbig'), 'rest timer started')
-    page.click('button:has-text("Finish session")'); page.wait_for_timeout(400)
-    check(page.evaluate("window.__app.store.all('workouts')[0].status") == 'complete', 'workout completed')
+    check('Chest & triceps' in page.inner_text('main'), 'rotation shows today\'s workout')
+    page.click('button:has-text("Start Chest & triceps")'); page.wait_for_timeout(400)
+    checks = page.query_selector_all('main .card .item .check')
+    check(len(checks) == 5, f'quick workout lists 5 exercises ({len(checks)})')
+    for c in checks: c.click(); page.wait_for_timeout(150)
+    page.wait_for_timeout(500)
+    check(page.evaluate("window.__app.store.all('workouts')[0].status") == 'complete', 'workout completed after ticking all 5')
+    check(page.evaluate("window.__app.actions.workoutKeyFor(window.__app.store.today())") == 'chestTri', 'today stays on the done workout')
+    page.goto(BASE + '#/today'); page.wait_for_timeout(500)
+    check("Today's 100%" in page.inner_text('main'), 'core goals card on Today')
+    check(page.evaluate("window.__app.actions.core(window.__app.store.today()).items.find(i => i.key === 'workout').state") == 'done', 'workout core goal ticked')
 
     # Backup export download
     page.goto(BASE + '#/settings/data'); page.wait_for_timeout(300)
