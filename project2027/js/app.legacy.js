@@ -137,41 +137,48 @@
   }
   var THEMES = ["Numbers \xB7 count \xB7 sort", "Language \xB7 stories \xB7 sounds", "Science \xB7 sink/float \xB7 plants", "Creativity \xB7 music \xB7 drawing", "Practical skills \xB7 safe gardening & cooking", "Adventure \xB7 physical play", "Family \xB7 values \xB7 gratitude"];
   function defaultWorkouts() {
-    const E = (name, sets, repMin, repMax, opts = {}) => ({ id: bid("ex"), name, sets, repMin, repMax, unit: opts.unit || "reps", rest: opts.rest || 90, alt: opts.alt || "", each: !!opts.each, requires: opts.requires || null });
+    const F = (id, name, opts = {}) => ({ id, name, sets: opts.sets || 2, repMin: null, repMax: null, toFailure: true, unit: opts.unit || "reps", rest: opts.rest || 45, alt: opts.alt || "", each: !!opts.each, requires: null });
     return {
-      upperA: { name: "Upper A", exercises: [
-        E("Dumbbell chest / floor press", 3, 8, 12, { rest: 120 }),
-        E("Lat pulldown", 3, 8, 12, { alt: "Dumbbell row", requires: "Lat pulldown" }),
-        E("Dumbbell shoulder press", 3, 8, 12, { rest: 120 }),
-        E("Lateral raise", 3, 12, 15, { rest: 60 }),
-        E("Dumbbell curl", 3, 10, 15, { rest: 60 }),
-        E("Tricep pushdown", 3, 10, 15, { rest: 60, alt: "Overhead dumbbell extension", requires: "Cable / pushdown" })
+      chestTri: { name: "Chest & triceps", simple: true, exercises: [
+        F("ct1", "Push-ups", { alt: "Knee push-ups" }),
+        F("ct2", "Dumbbell floor press"),
+        F("ct3", "Dumbbell flyes (on the floor)"),
+        F("ct4", "Overhead triceps extension (one dumbbell, both hands)"),
+        F("ct5", "Triceps kickbacks", { each: true })
       ] },
-      lowerA: { name: "Lower A", exercises: [
-        E("Goblet squat", 3, 8, 12, { rest: 120 }),
-        E("Dumbbell Romanian deadlift", 3, 8, 12, { rest: 120 }),
-        E("Reverse lunge", 3, 8, 12, { each: true }),
-        E("Leg extension", 2, 12, 15, { alt: "Split squat", requires: "Leg extension" }),
-        E("Calf raise", 3, 15, 20, { rest: 60 }),
-        E("Plank", 3, 30, 60, { unit: "sec", rest: 60 })
+      backBi: { name: "Back & biceps", simple: true, exercises: [
+        F("bb1", "One-arm dumbbell row", { each: true }),
+        F("bb2", "Bent-over dumbbell row"),
+        F("bb3", "Reverse flyes"),
+        F("bb4", "Bicep curls"),
+        F("bb5", "Hammer curls")
       ] },
-      upperB: { name: "Upper B", exercises: [
-        E("Single-arm dumbbell row", 3, 8, 12, { each: true }),
-        E("Machine chest press", 3, 8, 12, { alt: "Push-ups", requires: "Chest press" }),
-        E("Lat pulldown", 3, 10, 12, { alt: "Dumbbell pullover", requires: "Lat pulldown" }),
-        E("Lateral raise", 3, 12, 15, { rest: 60 }),
-        E("Reverse fly", 3, 12, 15, { rest: 60 }),
-        E("Hammer curl", 3, 10, 15, { rest: 60 })
+      legs: { name: "Legs", simple: true, exercises: [
+        F("lg1", "Goblet squats"),
+        F("lg2", "Dumbbell Romanian deadlifts"),
+        F("lg3", "Reverse lunges", { each: true }),
+        F("lg4", "Glute bridges"),
+        F("lg5", "Calf raises")
       ] },
-      lowerB: { name: "Lower B", exercises: [
-        E("Dumbbell squat", 3, 10, 12, { rest: 120 }),
-        E("Bulgarian split squat", 3, 8, 12, { each: true, alt: "Split squat (no stable support)" }),
-        E("Romanian deadlift", 3, 10, 12, { rest: 120 }),
-        E("Shrugs", 3, 12, 15, { rest: 60 }),
-        E("Calf raise", 3, 15, 20, { rest: 60 }),
-        E("Reverse crunch", 3, 12, 15, { rest: 60 })
+      core: { name: "Core", simple: true, exercises: [
+        F("co1", "Plank", { unit: "sec" }),
+        F("co2", "Dead bugs"),
+        F("co3", "Leg raises"),
+        F("co4", "Bicycle crunches"),
+        F("co5", "Russian twists")
       ] }
     };
+  }
+  var DEFAULT_ROTATION = ["chestTri", "backBi", "legs", "core"];
+  var OLD_DEFAULT_WORKOUTS = ["upperA", "lowerA", "upperB", "lowerB"];
+  function defaultCoreGoals() {
+    return [
+      { key: "water", enabled: true },
+      { key: "workout", enabled: true },
+      { key: "morning", enabled: true },
+      { key: "evening", enabled: true },
+      { key: "bedtime", enabled: true }
+    ];
   }
   function defaultEquipment() {
     return [
@@ -233,7 +240,7 @@
       { id: "unbreakable_bond", name: "Unbreakable Bond", desc: "12 planned dates completed (participation milestone)", metric: "xp:dateNight", threshold: 12, icon: "\u2764\uFE0F" },
       { id: "scholar", name: "Scholar", desc: "Degree completion entered", metric: "degree", threshold: 1, icon: "\u{1F393}" },
       { id: "full_campaign", name: "Full Campaign", desc: "One-year review completed", metric: "annualReview", threshold: 1, icon: "\u{1F396}\uFE0F" },
-      { id: "first_blood", name: "First Mission", desc: "First day with 100% execution", metric: "perfectDays", threshold: 1, icon: "\u{1F3AF}" }
+      { id: "first_blood", name: "First Mission", desc: "First day with all core goals done", metric: "perfectDays", threshold: 1, icon: "\u{1F3AF}" }
     ];
   }
   function defaultHouseholdTasks() {
@@ -392,6 +399,8 @@
       evening: defaultEvening(),
       cardio: defaultCardio(),
       workoutTemplates: defaultWorkouts(),
+      training: { rotation: [...DEFAULT_ROTATION], minutes: 15 },
+      coreGoals: defaultCoreGoals(),
       themes: [...THEMES],
       labels: { business: "Print business", printers: [] },
       targets: { kcal: 2300, protein: 170, carbs: 247, fat: 70, fibre: 30, fruit: 2, veg: 6, fluidMl: 2600, steps: 1e4, strengthPerWeek: 4, cardioMinPerWeek: 150, fastHours: 16 },
@@ -664,7 +673,7 @@
       return localDate(this.now(), (_a = this.settings) == null ? void 0 : _a.tz);
     }
     async init({ seed = true } = {}) {
-      var _a, _b;
+      var _a, _b, _c;
       await this.adapter.open();
       for (const c of COLLECTIONS) {
         const rows = await this.adapter.getAll(c);
@@ -691,6 +700,20 @@
           if (this.settings.campaignStart === "2026-12-11") this.settings.campaignStart = "2027-01-01";
           if ((this.settings.reviewDates || []).some((r) => r.date === "2026-12-20")) this.settings.reviewDates = defaultSettings().reviewDates;
           mig.push("campaign2027");
+          changed = true;
+        }
+        if (!mig.includes("rotation2027")) {
+          for (const k of OLD_DEFAULT_WORKOUTS) delete this.settings.workoutTemplates[k];
+          const d = defaultSettings();
+          this.settings.training = { ...d.training, ...this.settings.training || {}, rotation: [...DEFAULT_ROTATION] };
+          if (!Array.isArray(this.settings.coreGoals) || !this.settings.coreGoals.length) this.settings.coreGoals = d.coreGoals;
+          const fm = (_c = this.c.achievementDefs) == null ? void 0 : _c.get("first_blood");
+          if (fm && fm.desc === "First day with 100% execution") {
+            const upd = { ...fm, desc: "First day with all core goals done" };
+            this.c.achievementDefs.set(fm.id, upd);
+            await this.adapter.put("achievementDefs", upd);
+          }
+          mig.push("rotation2027");
           changed = true;
         }
         if (changed) await this.adapter.setKV("settings", this.settings);
@@ -961,8 +984,21 @@
     if (t.includes("{theme}")) t = t.replace("{theme}", settings.themes[weekday(date)] || "");
     return t;
   }
-  function eveningBlocks(date, settings, selection) {
-    var _a, _b, _c, _d, _e;
+  function rotationKeyFor(date, settings, done = []) {
+    var _a;
+    const rot = (((_a = settings.training) == null ? void 0 : _a.rotation) || []).filter((k) => {
+      var _a2;
+      return (_a2 = settings.workoutTemplates) == null ? void 0 : _a2[k];
+    });
+    if (!rot.length) return null;
+    const inRot = done.filter((d) => rot.includes(d.key));
+    const today = inRot.filter((d) => d.date === date).sort((a, b) => (a.ts || 0) - (b.ts || 0)).pop();
+    if (today) return today.key;
+    const last = inRot.filter((d) => d.date < date).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : (a.ts || 0) - (b.ts || 0)).pop();
+    return last ? rot[(rot.indexOf(last.key) + 1) % rot.length] : rot[0];
+  }
+  function eveningBlocks(date, settings, selection, workoutKey) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
     const dk = dayKey(date);
     const ev = settings.evening[dk] || { priorities: [] };
     const start = toMin(settings.childrenBed || "19:00");
@@ -970,17 +1006,31 @@
     const prep = bed - 30;
     const out = [];
     const missionTitle = (m) => m ? "Evening mission: ".concat(labelFor(m, settings)) : "Evening mission";
-    if (dk === "sun") {
+    const rotation = (((_a = settings.training) == null ? void 0 : _a.rotation) || []).length > 0;
+    const woMin = Math.max(5, ((_b = settings.training) == null ? void 0 : _b.minutes) || 15);
+    if (rotation) {
+      const w = workoutKey ? (_c = settings.workoutTemplates) == null ? void 0 : _c[workoutKey] : null;
+      let t = start;
+      out.push({ id: "e_strength", start: fromMin(t), end: fromMin(t + woMin), title: "Workout: ".concat((w == null ? void 0 : w.name) || "next in rotation"), cat: "training", workout: workoutKey || "rotation", xp: null });
+      t += woMin;
+      if (dk === "sun") {
+        out.push({ id: "e_review", start: fromMin(t), end: fromMin(t + 15), title: "Weekly review", cat: "personal", xp: "review", review: "weekly" });
+        t += 15;
+        out.push({ id: "e_date", start: fromMin(t), end: fromMin(prep), title: "Movie / date night (protected)", cat: "relationship", xp: "dateNight", protected: true, mission: "date" });
+      } else {
+        out.push({ id: "e_mission", start: fromMin(t), end: fromMin(prep), title: missionTitle(selection == null ? void 0 : selection.category), cat: ((_d = MISSION_TYPES[selection == null ? void 0 : selection.category]) == null ? void 0 : _d.cat) || "work", mission: (selection == null ? void 0 : selection.category) || "pending", protected: (_e = MISSION_TYPES[selection == null ? void 0 : selection.category]) == null ? void 0 : _e.protected });
+      }
+    } else if (dk === "sun") {
       out.push({ id: "e_review", start: fromMin(start), end: fromMin(start + 15), title: "Weekly review", cat: "personal", xp: "review", review: "weekly" });
       out.push({ id: "e_date", start: fromMin(start + 15), end: fromMin(prep), title: "Movie / date night (protected)", cat: "relationship", xp: "dateNight", protected: true, mission: "date" });
     } else if (ev.strength) {
-      const w = (_a = settings.workoutTemplates) == null ? void 0 : _a[ev.strength];
+      const w = (_f = settings.workoutTemplates) == null ? void 0 : _f[ev.strength];
       out.push({ id: "e_strength", start: fromMin(start), end: fromMin(start + 45), title: "Strength: ".concat((w == null ? void 0 : w.name) || ev.strength, " (incl. warm-up)"), cat: "training", workout: ev.strength, xp: null });
       out.push({ id: "e_protein", start: fromMin(start + 45), end: fromMin(start + 60), title: "Protein + quick shower", cat: "health" });
-      out.push({ id: "e_mission", start: fromMin(start + 60), end: fromMin(prep), title: missionTitle(selection == null ? void 0 : selection.category), cat: ((_b = MISSION_TYPES[selection == null ? void 0 : selection.category]) == null ? void 0 : _b.cat) || "work", mission: (selection == null ? void 0 : selection.category) || "pending", protected: (_c = MISSION_TYPES[selection == null ? void 0 : selection.category]) == null ? void 0 : _c.protected });
+      out.push({ id: "e_mission", start: fromMin(start + 60), end: fromMin(prep), title: missionTitle(selection == null ? void 0 : selection.category), cat: ((_g = MISSION_TYPES[selection == null ? void 0 : selection.category]) == null ? void 0 : _g.cat) || "work", mission: (selection == null ? void 0 : selection.category) || "pending", protected: (_h = MISSION_TYPES[selection == null ? void 0 : selection.category]) == null ? void 0 : _h.protected });
     } else {
       out.push({ id: "e_settle", start: fromMin(start), end: fromMin(start + 15), title: "Settle children / prepare", cat: "family" });
-      out.push({ id: "e_mission", start: fromMin(start + 15), end: fromMin(prep), title: missionTitle(selection == null ? void 0 : selection.category), cat: ((_d = MISSION_TYPES[selection == null ? void 0 : selection.category]) == null ? void 0 : _d.cat) || "work", mission: (selection == null ? void 0 : selection.category) || "pending", protected: (_e = MISSION_TYPES[selection == null ? void 0 : selection.category]) == null ? void 0 : _e.protected });
+      out.push({ id: "e_mission", start: fromMin(start + 15), end: fromMin(prep), title: missionTitle(selection == null ? void 0 : selection.category), cat: ((_i = MISSION_TYPES[selection == null ? void 0 : selection.category]) == null ? void 0 : _i.cat) || "work", mission: (selection == null ? void 0 : selection.category) || "pending", protected: (_j = MISSION_TYPES[selection == null ? void 0 : selection.category]) == null ? void 0 : _j.protected });
     }
     out.push({ id: "e_prep", start: fromMin(prep), end: fromMin(bed), title: "Tomorrow's prep + wind-down", cat: "sleep" });
     out.push({ id: "e_lights", start: fromMin(bed), end: fromMin(bed), title: "Lights out", cat: "sleep", marker: true });
@@ -993,14 +1043,14 @@
   }
   function buildDay(date, settings, ctx = {}) {
     var _a, _b;
-    const { override, events = [], selection } = ctx;
+    const { override, events = [], selection, workoutKey } = ctx;
     const tplKey = templateKeyFor(date, settings, override, events);
     const T = settings.templates;
     const flags = (override == null ? void 0 : override.flags) || {};
     let blocks = [
       ...T.morning.blocks.map((b) => ({ ...b, section: "morning" })),
       ...(((_a = T[tplKey]) == null ? void 0 : _a.blocks) || []).map((b) => ({ ...b, section: "day" })),
-      ...eveningBlocks(date, settings, selection).map((b) => ({ ...b, section: "evening" }))
+      ...eveningBlocks(date, settings, selection, workoutKey).map((b) => ({ ...b, section: "evening" }))
     ];
     const removed = new Set((override == null ? void 0 : override.removedBlocks) || []);
     blocks = blocks.filter((b) => !removed.has(b.id));
@@ -1035,17 +1085,17 @@
     return out;
   }
   function eveningCapacity(settings) {
-    var _a;
+    var _a, _b;
     let total = 0, gaming = 0;
     const perDay = {};
     for (const dk of DAY_KEYS) {
       if (dk === "sun") continue;
       const start = toMin(settings.childrenBed), prep = toMin(settings.sleep.bed) - 30;
       const ev = settings.evening[dk];
-      const min = ev.strength ? prep - (start + 60) : prep - (start + 15);
+      const min = (((_a = settings.training) == null ? void 0 : _a.rotation) || []).length ? prep - (start + Math.max(5, settings.training.minutes || 15)) : ev.strength ? prep - (start + 60) : prep - (start + 15);
       perDay[dk] = min;
       total += min;
-      if (((_a = ev.priorities) == null ? void 0 : _a[0]) === "gaming") gaming += min;
+      if (((_b = ev.priorities) == null ? void 0 : _b[0]) === "gaming") gaming += min;
     }
     return { total, gaming, work: total - gaming, perDay };
   }
@@ -1162,6 +1212,19 @@
     c.eligible = occs.filter((o) => !NON_ELIGIBLE.has(o.status)).length;
     c.pct = c.eligible ? Math.round(c.complete / c.eligible * 1e3) / 10 : null;
     return c;
+  }
+  var CORE_GOALS = {
+    water: "Water target hit",
+    workout: "Today's workout done",
+    morning: "Morning routine",
+    evening: "Evening task",
+    bedtime: "Bedtime routine"
+  };
+  function coreStats(goals2, facts) {
+    const items = goals2.filter((g) => g.enabled !== false && CORE_GOALS[g.key]).map((g) => ({ key: g.key, label: g.label || CORE_GOALS[g.key], state: facts[g.key] || "open" }));
+    const eligible = items.filter((i) => i.state !== "excused");
+    const complete = eligible.filter((i) => i.state === "done").length;
+    return { items, total: items.length, eligible: eligible.length, complete, pct: eligible.length ? Math.round(complete / eligible.length * 1e3) / 10 : null };
   }
   function fitTasks(tasks, blocks, settings, tplKey) {
     var _a, _b, _c;
@@ -1671,7 +1734,38 @@
         return e.date === date || e.recurYearly && ((_a = e.date) == null ? void 0 : _a.slice(5)) === date.slice(5);
       });
       const selection = this.evening(date);
-      return buildDay(date, this.settings, { override, events, selection });
+      return buildDay(date, this.settings, { override, events, selection, workoutKey: this.workoutKeyFor(date) });
+    }
+    /** Completed workouts as { date, key, ts }, from logged sessions and ticked workout blocks. */
+    workoutHistory() {
+      const out = this.s.where("workouts", (w) => w.status === "complete" && w.templateKey).map((w) => ({ date: w.date, key: w.templateKey, ts: w.endTs || w.startTs || 0 }));
+      for (const o of this.s.where("occurrences", (o2) => o2.kind === "block" && o2.sourceId === "e_strength" && o2.status === "complete" && o2.workout)) out.push({ date: o.date, key: o.workout, ts: o.completedAt || 0 });
+      return out;
+    }
+    /** Today's workout from the rotation (null when the rotation is switched off). */
+    workoutKeyFor(date) {
+      return rotationKeyFor(date, this.settings, this.workoutHistory());
+    }
+    /** The day's 100%: only the owner's chosen core goals count. Everything else is bonus. */
+    core(date) {
+      const occ = (id) => this.s.get("occurrences", "blk:".concat(date, ":").concat(id));
+      const fromOcc = (o) => !o ? null : o.status === "complete" ? "done" : ["excused", "na", "deferred"].includes(o.status) ? "excused" : "open";
+      const occs = this.dayOccurrences(date);
+      const facts = {};
+      facts.water = fluidTotals(this.fluidsOn(date)).total >= this.fluidTarget(date) ? "done" : "open";
+      const wo = occ("e_strength");
+      facts.workout = this.s.where("workouts", (w) => w.date === date && w.status === "complete").length ? "done" : fromOcc(wo) || "open";
+      const morning = occs.filter((o) => o.kind === "block" && o.section === "morning");
+      const mRel = morning.filter((o) => !["excused", "na", "deferred"].includes(o.status));
+      facts.morning = morning.length && !mRel.length ? "excused" : mRel.length && mRel.every((o) => o.status === "complete") ? "done" : "open";
+      facts.evening = fromOcc(occ("e_mission") || occ("e_date")) || "open";
+      const bed = occs.find((o) => o.kind === "block" && o.xpRule === "bedtime");
+      facts.bedtime = bed ? fromOcc(bed) : "excused";
+      const c = coreStats(this.settings.coreGoals || [], facts);
+      const all = this.stats(date);
+      c.bonus = Math.max(0, all.complete - c.complete);
+      c.all = all;
+      return c;
     }
     /** Idempotently materialise today's occurrences. Never generates days before first use. */
     async ensureDay(date) {
@@ -1687,7 +1781,7 @@
         const base = { id: b.occId, date, kind: "block", sourceId: b.id, title: b.title, cat: b.cat, start: b.start, end: b.end, durMin: b.durMin, section: b.section, xpRule: b.xp || null, mission: b.mission || null, workout: b.workout || null, protected: !!b.protected };
         if (!ex) await this.s.put("occurrences", { ...base, status: ((_a = b.autoStatus) == null ? void 0 : _a.status) || "scheduled", reason: ((_b = b.autoStatus) == null ? void 0 : _b.reason) || "" }, { silent: true });
         else {
-          const upd = ex.status === "complete" ? {} : { title: base.title, start: base.start, end: base.end, durMin: base.durMin, cat: base.cat, mission: base.mission };
+          const upd = ex.status === "complete" ? {} : { title: base.title, start: base.start, end: base.end, durMin: base.durMin, cat: base.cat, mission: base.mission, workout: base.workout };
           if (b.autoStatus && ex.status === "scheduled") Object.assign(upd, { status: b.autoStatus.status, reason: b.autoStatus.reason });
           if (!b.autoStatus && ex.status === "excused" && ex.autoExcused) Object.assign(upd, { status: "scheduled", reason: "" });
           if (Object.keys(upd).length) await this.s.put("occurrences", { ...ex, ...upd, autoExcused: b.autoStatus ? true : ex.autoExcused }, { silent: true });
@@ -1871,7 +1965,7 @@
       const done = await this.s.put("workouts", { ...w, status: "complete", endTs: w.endTs || this.s.now() });
       await award(this.s, "strength:".concat(w.date), "strength", { date: w.date, label: "Strength: ".concat(w.name), source: id });
       const occ = this.s.get("occurrences", "blk:".concat(w.date, ":e_strength"));
-      if (occ && occ.status !== "complete") await this.s.put("occurrences", { ...occ, status: "complete", completedAt: this.s.now() });
+      if (occ && (occ.status !== "complete" || occ.workout !== w.templateKey)) await this.s.put("occurrences", { ...occ, status: "complete", completedAt: occ.completedAt || this.s.now(), workout: w.templateKey, title: "Workout: ".concat(w.name) });
       await this.checkAchievements();
       return done;
     }
@@ -1917,8 +2011,8 @@
           const days = new Set(this.s.all("occurrences").map((o) => o.date));
           let n = 0;
           for (const d of days) {
-            const st = this.stats(d);
-            if (st.pct === 100 && st.eligible >= 5) n++;
+            const st = this.core(d);
+            if (st.pct === 100 && st.eligible >= 3) n++;
           }
           return n;
         }
@@ -3350,8 +3444,8 @@
       bedtime: [L("Shut it down. Tomorrow depends on tonight's recovery."), L("Screens off. Lights out is an order, not a suggestion.")],
       missed: [L("Identify what went wrong. Reschedule it. Move forward."), L("Missed it. No drama. Fix the plan and execute the next block.")],
       illness: [L("Recovery is the assignment. Do not train through an injury."), L("Rest properly. Pushing through sickness is not discipline.")],
-      dayComplete: [L("Mission accomplished. Prepare for tomorrow. No unnecessary overtime."), L("Job done. Stand down and recover.")],
-      workout: [L("Warm up properly. Clean reps. Leave 1\u20133 in the tank."), L("Form first. The weight follows. Get to fucking work.", "Form first. The weight follows. Get to work.")],
+      dayComplete: [L("100%. Mission accomplished. Anything else is a fucking bonus.", "100%. Mission accomplished. Anything else is a bonus."), L("Core goals done. Stand down and recover.")],
+      workout: [L("Fifteen minutes. Every set to failure, clean form. Move.", "Fifteen minutes. Every set to failure, clean form."), L("Form first. The weight follows. Get to fucking work.", "Form first. The weight follows. Get to work.")],
       mission: [L("Define the outcome. Start the clock. Finish the job."), L("One clear objective tonight. Execute it and log it.")],
       date: [L("Date night is protected. Phone away. Be there."), L("This is non-negotiable time. Show up for her.")],
       review: [L("Debrief. One win, one adjustment. Then plan tomorrow."), L("Look at the numbers honestly. Adjust, don\u2019t judge.")],
@@ -3652,7 +3746,7 @@
         t.alcoholKcal ? h("div", { class: "small muted", style: { marginTop: "6px" } }, "Includes ".concat(round(t.alcoholKcal), " kcal from alcohol.")) : null,
         h("p", { class: "tiny dim" }, "Targets are a trial estimate (not a prescription). No reward for eating below target. Missed a meal? No shame \u2014 adjust and carry on.")
       ));
-      const strength = !!((_a = S.evening[dayKey(date)]) == null ? void 0 : _a.strength);
+      const strength = !!(app.actions.workoutKeyFor(date) || ((_a = S.evening[dayKey(date)]) == null ? void 0 : _a.strength));
       const meals = S.meals.filter((m) => strength || !m.trainingOnly);
       const shake = S.meals.find((m) => m.trainingOnly);
       const extra = !strength && shake ? Math.round(shake.protein / meals.length) : 0;
@@ -3915,7 +4009,7 @@
     return el;
   }
   function training(root) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d;
     const S = app.settings, st = app.store, date = app.today;
     const active = st.where("workouts", (w) => w.status === "active").sort((a, b) => b.startTs - a.startTs)[0];
     const sub = app.ui.trTab || "session";
@@ -3925,25 +4019,36 @@
     }), h("div", { style: { height: "10px" } }));
     if (sub === "session") {
       if (active) {
-        root.append(restBanner());
-        workoutLogger(root, active);
+        if ((_a = S.workoutTemplates[active.templateKey]) == null ? void 0 : _a.simple) simpleLogger(root, active);
+        else {
+          root.append(restBanner());
+          workoutLogger(root, active);
+        }
         return;
       }
-      const todayKey = (_a = S.evening[dayKey(date)]) == null ? void 0 : _a.strength;
+      const rotKey = app.actions.workoutKeyFor(date);
+      const todayKey = rotKey || ((_b = S.evening[dayKey(date)]) == null ? void 0 : _b.strength);
+      const doneToday = st.where("workouts", (w) => w.date === date && w.status === "complete");
       const ov = app.actions.override(date);
+      const rot = (((_c = S.training) == null ? void 0 : _c.rotation) || []).filter((k) => S.workoutTemplates[k]);
+      const tw = todayKey ? S.workoutTemplates[todayKey] : null;
       root.append(h(
         "div",
         { class: "card hero" },
-        h("div", { class: "label" }, "Today"),
-        h("h3", null, todayKey ? "".concat((_b = S.workoutTemplates[todayKey]) == null ? void 0 : _b.name, " scheduled") : "Rest day \u2014 recovery counts"),
-        ((_c = ov == null ? void 0 : ov.flags) == null ? void 0 : _c.illness) ? h("div", { class: "badc small" }, "Illness flagged. Recovery is the assignment. Do not train through an injury.") : null,
-        h("div", { class: "grid g2", style: { marginTop: "10px" } }, Object.entries(S.workoutTemplates).map(([k, w]) => h("button", { class: "btn ".concat(k === todayKey ? "primary" : ""), onclick: () => startWorkout(k) }, "Start ".concat(w.name))))
+        h("div", { class: "label" }, doneToday.length ? "Today \xB7 done \u2713" : "Today"),
+        h("h3", null, tw ? tw.name : "Rest day \u2014 recovery counts"),
+        rot.length ? h("div", { class: "small muted" }, "Rotation: ", rot.map((k, i) => h("span", { class: k === todayKey ? "acc" : "" }, (i ? " \u2192 " : "") + S.workoutTemplates[k].name)), ". Missed a day? It just waits for you.") : null,
+        ((_d = ov == null ? void 0 : ov.flags) == null ? void 0 : _d.illness) ? h("div", { class: "badc small" }, "Illness flagged. Recovery is the assignment. Do not train through an injury.") : null,
+        tw ? h("div", { class: "list", style: { marginTop: "8px" } }, tw.exercises.map((e) => h("div", { class: "small", style: { padding: "4px 0" } }, "\u2022 ", e.name, h("span", { class: "muted" }, " \u2014 ".concat(repLabel(e)))))) : null,
+        tw ? h("button", { class: "btn primary block", style: { marginTop: "10px" }, onclick: () => startWorkout(todayKey) }, doneToday.length ? "Do ".concat(tw.name, " again") : "Start ".concat(tw.name)) : null,
+        h(
+          "details",
+          { style: { marginTop: "10px" } },
+          h("summary", { class: "small muted" }, "Do a different one today"),
+          h("div", { class: "grid g2", style: { marginTop: "8px" } }, Object.entries(S.workoutTemplates).filter(([k]) => k !== todayKey).map(([k, w]) => h("button", { class: "btn", onclick: () => startWorkout(k) }, w.name)))
+        )
       ));
-      root.append(h("div", { class: "card flat small muted" }, "Loads appropriate for occasional training, ~1\u20133 reps in reserve, good form. No 1RM testing. Stop for chest pain, fainting or serious symptoms and seek medical help. Edit exercises in Settings \u2192 Training."));
-      for (const [k, w] of Object.entries(S.workoutTemplates)) {
-        const est = w.exercises.reduce((s2, e) => s2 + e.sets * ((e.unit === "sec" ? 45 : 40) + e.rest) * (e.each ? 2 : 1), 0) / 60 + 8;
-        root.append(h("details", { class: "sect" }, h("summary", null, w.name, h("span", { class: "pill", style: { marginLeft: "8px" } }, "~".concat(Math.round(est), " min"))), h("div", { class: "body" }, w.exercises.map((e) => h("div", { class: "small", style: { padding: "4px 0" } }, "".concat(e.name, " ").concat(e.sets, "\xD7").concat(e.repMin, "\u2013").concat(e.repMax).concat(e.unit === "sec" ? "s" : "").concat(e.each ? " each" : "", " \xB7 rest ").concat(e.rest, "s").concat(e.alt ? " \xB7 alt: ".concat(e.alt) : ""))))));
-      }
+      root.append(h("div", { class: "card flat small muted" }, "Warm up for a minute or two. Go to failure with good form \u2014 a set ends when your form breaks, not when it hurts. Stop for chest pain, dizziness, fainting or joint pain and get medical help if needed. Edit exercises and the rotation in Settings \u2192 Training."));
     }
     if (sub === "history") {
       const ws = st.where("workouts", (w) => w.status !== "active").sort((a, b) => b.startTs - a.startTs);
@@ -3985,6 +4090,11 @@
     }));
     if (sub === "cardio") activity(root, true);
   }
+  function repLabel(e) {
+    const unit = e.unit === "sec" ? " (hold)" : "";
+    const reps = e.toFailure || e.repMin == null ? "to failure" + unit : "".concat(e.repMin, "\u2013").concat(e.repMax).concat(e.unit === "sec" ? "s" : "");
+    return "".concat(e.sets, " \xD7 ").concat(reps).concat(e.each ? ", each side" : "");
+  }
   async function startWorkout(key) {
     var _a, _b, _c, _d;
     const S = app.settings, st = app.store, date = app.today;
@@ -3996,7 +4106,7 @@
       const unsupported = ex.requires && ((_a = eq.find((e) => e.name === ex.requires)) == null ? void 0 : _a.available) === false;
       const name = unsupported && ex.alt ? ex.alt : ex.name;
       const last = ((_b = prev == null ? void 0 : prev.sets) == null ? void 0 : _b.filter((s2) => s2.exId === ex.id)) || [];
-      for (let i = 1; i <= ex.sets; i++) sets.push({ exId: ex.id, exName: name, setNo: i, planned: "".concat(ex.repMin, "\u2013").concat(ex.repMax).concat(ex.unit === "sec" ? "s" : ""), load: (_d = (_c = last[i - 1]) == null ? void 0 : _c.load) != null ? _d : null, reps: null, rir: null, done: false, substituted: unsupported && !!ex.alt });
+      for (let i = 1; i <= ex.sets; i++) sets.push({ exId: ex.id, exName: name, setNo: i, planned: ex.toFailure || ex.repMin == null ? "failure" : "".concat(ex.repMin, "\u2013").concat(ex.repMax).concat(ex.unit === "sec" ? "s" : ""), load: (_d = (_c = last[i - 1]) == null ? void 0 : _c.load) != null ? _d : null, reps: null, rir: null, done: false, substituted: unsupported && !!ex.alt });
     }
     await st.put("workouts", { date, templateKey: key, name: w.name, startTs: st.now(), status: "active", sets, notes: "" });
     app.ui.trTab = "session";
@@ -4042,7 +4152,7 @@
           "div",
           { class: "row between" },
           h("h3", { style: { margin: 0 } }, cur, rows[0].substituted ? h("span", { class: "pill warn", style: { marginLeft: "6px" } }, "sub") : null),
-          h("span", { class: "small muted" }, "".concat(ex.sets, "\xD7").concat(ex.repMin, "\u2013").concat(ex.repMax).concat(ex.unit === "sec" ? "s" : "").concat(ex.each ? " each" : "", " \xB7 ").concat(ex.rest, "s"))
+          h("span", { class: "small muted" }, "".concat(repLabel(ex), " \xB7 ").concat(ex.rest, "s"))
         ),
         prevSets.length ? h("div", { class: "tiny muted" }, "Last: ", prevSets.filter((s2) => s2.done).map((s2) => {
           var _a2, _b2;
@@ -4144,6 +4254,70 @@
           if (await confirmDialog("Discard session?", "Deletes this in-progress session.", { ok: "Discard", danger: true })) await st.remove("workouts", w.id);
         } }, "Discard")
       )
+    ));
+  }
+  function simpleLogger(root, w) {
+    const S = app.settings, st = app.store;
+    const tpl = S.workoutTemplates[w.templateKey];
+    const save2 = (silent = true) => st.put("workouts", w, { silent });
+    const elapsedEl = h("span", { class: "mono" });
+    const tick = () => {
+      elapsedEl.textContent = fmtClock(st.now() - w.startTs);
+    };
+    elapsedEl.dataset.tickfn = "1";
+    elapsedEl._tick = tick;
+    tick();
+    const finish = async () => {
+      await save2();
+      await app.actions.completeWorkout(w.id);
+      beep("xp", S.commander.sound);
+      toast("".concat(w.name, " done. Core goal ticked."));
+    };
+    const exs = tpl.exercises.filter((ex) => w.sets.some((s2) => s2.exId === ex.id));
+    const doneCount = () => exs.filter((ex) => w.sets.filter((s2) => s2.exId === ex.id).every((s2) => s2.done)).length;
+    const countEl = h("span", { class: "pill" });
+    const upd = () => {
+      countEl.textContent = "".concat(doneCount(), "/").concat(exs.length);
+    };
+    upd();
+    root.append(h(
+      "div",
+      { class: "card hero" },
+      h("div", { class: "row between" }, h("div", null, h("div", { class: "label" }, "Workout"), h("h3", { style: { margin: 0 } }, w.name)), h("div", { class: "big" }, elapsedEl)),
+      h("div", { class: "row between", style: { marginTop: "6px" } }, h("div", { class: "small muted" }, "Each exercise: sets to failure, good form. Tick it when done."), countEl)
+    ));
+    root.append(h("div", { class: "card" }, h("div", { class: "list" }, exs.map((ex) => {
+      const rows = w.sets.filter((s2) => s2.exId === ex.id);
+      const name = rows[0].exName;
+      const isDone = () => rows.every((r) => r.done);
+      const chk = h("button", { class: "check", role: "checkbox", "aria-checked": String(isDone()), "aria-label": "".concat(name, " done"), style: { width: "40px", height: "40px" }, onclick: async () => {
+        const v = !isDone();
+        rows.forEach((r) => {
+          r.done = v;
+        });
+        chk.setAttribute("aria-checked", String(v));
+        chk.textContent = v ? "\u2713" : "";
+        upd();
+        await save2();
+        if (v) beep("ok", S.commander.sound);
+        if (doneCount() === exs.length) await finish();
+      } }, isDone() ? "\u2713" : "");
+      const reps = h("details", null, h("summary", { class: "tiny muted" }, "Log reps (optional)"), h("div", { class: "row wrap", style: { marginTop: "4px" } }, rows.map((r) => {
+        var _a;
+        return h("input", { type: "number", inputmode: "numeric", style: { width: "80px" }, value: (_a = r.reps) != null ? _a : "", placeholder: "Set ".concat(r.setNo), "aria-label": "".concat(name, " set ").concat(r.setNo, " ").concat(ex.unit === "sec" ? "seconds" : "reps"), oninput: (e) => {
+          r.reps = e.target.value === "" ? null : Number(e.target.value);
+          save2();
+        } });
+      })));
+      return h("div", { class: "item", style: { alignItems: "flex-start" } }, chk, h("div", { class: "grow" }, h("div", { style: { fontWeight: 600 } }, name), h("div", { class: "tiny muted" }, repLabel(ex)), reps));
+    }))));
+    root.append(h(
+      "div",
+      { class: "grid g2" },
+      h("button", { class: "btn primary", onclick: finish }, "Finish workout"),
+      h("button", { class: "btn ghost", onclick: async () => {
+        if (await confirmDialog("Discard workout?", "Deletes this in-progress workout.", { ok: "Discard", danger: true })) await st.remove("workouts", w.id);
+      } }, "Discard")
     ));
   }
   function body(root) {
@@ -4335,6 +4509,7 @@
     const occs = actions.dayOccurrences(date);
     const occMap = new Map(occs.map((o) => [o.id, o]));
     const stats2 = actions.stats(date);
+    const core = actions.core(date);
     const nowMin = localMinutes(store.now(), S.tz);
     const events = store.all("xpEvents");
     const lifetime = lifetimeXp(events), level = levelFor(lifetime, S.levelXp), rank = rankFor(level);
@@ -4364,7 +4539,7 @@
     }).length + openTasks.filter((t) => t.overdue || t.carriedFrom).length;
     const fl = fluidTotals(actions.fluidsOn(date));
     const expectedFluid = (S.hydrationMilestones.filter(([t]) => toMin(t) <= nowMin).pop() || [0, 0])[1];
-    const dayComplete = stats2.eligible > 0 && stats2.complete === stats2.eligible;
+    const dayComplete = core.eligible > 0 && core.complete === core.eligible;
     const ctxName = contextFor({ illness: (_a = ov.flags) == null ? void 0 : _a.illness, earlyWake: (_b = ov.flags) == null ? void 0 : _b.earlyWake, section: current == null ? void 0 : current.section, dayComplete, current, nowMin, bedMin: toMin(S.sleep.bed), hydrationBehind: expectedFluid - fl.total, overdue, idleMin: 0 });
     const msg = message(ctxName, S.commander, date + ((current == null ? void 0 : current.id) || ""));
     const view = S.viewMode || "simple";
@@ -4404,10 +4579,11 @@
               h("span", { class: "pill" }, bedMs > 0 ? "".concat(fmtDuration(bedMs), " to lights out") : "Lights out")
             )
           ),
-          ring(stats2.pct, stats2.pct == null ? "N/A" : "".concat(Math.round(stats2.pct), "%"), "".concat(stats2.complete, "/").concat(stats2.eligible, " done"))
+          ring(core.pct, core.pct == null ? "N/A" : "".concat(Math.round(core.pct), "%"), "".concat(core.complete, "/").concat(core.eligible, " core"))
         )
       )
     );
+    root.append(coreCard(date, core));
     if (msg) root.append(h("div", { class: "commander", style: { marginBottom: "10px" } }, h("div", { class: "badge", "aria-hidden": "true" }, "CO"), h("div", { class: "grow" }, h("div", { class: "label" }, "Commander"), h("div", { class: "msg" }, msg)), S.commander.speech ? h("button", { class: "iconbtn", "aria-label": "Speak message", onclick: () => speak(msg, S.commander) }, "\u{1F50A}") : null));
     const banners = [];
     const lastBackup = S.backup.lastAt;
@@ -4431,7 +4607,7 @@
     if (next && next !== current) {
       nextCard.append(current ? h("hr") : null, h("div", { class: "label" }, "Next action \xB7 ", next.start), h("div", { class: "row" }, h("i", { class: "catbar", style: { width: "4px", height: "28px", background: catColor(next.cat), borderRadius: "4px" } }), h("div", { class: "grow", style: { fontWeight: 600 } }, next.title), h("span", { class: "mono small muted" }, "in ".concat(Math.max(0, Math.round(next.startMin - nowMin)), "m"))));
     }
-    if (!current && !next) nextCard.append(h("div", { class: "label" }, "Next action"), h("div", null, dayComplete ? "All planned actions resolved. Stand down." : "No more timed blocks today."), h("button", { class: "btn sm", style: { marginTop: "8px" }, onclick: () => debrief(date) }, "End-of-day debrief"));
+    if (!current && !next) nextCard.append(h("div", { class: "label" }, "Next action"), h("div", null, dayComplete ? "Core goals done. 100%. Anything else is bonus." : "No more timed blocks today."), h("button", { class: "btn sm", style: { marginTop: "8px" }, onclick: () => debrief(date) }, "End-of-day debrief"));
     const next3 = [...upcoming.filter((b) => b !== current).slice(0, 3).map((b) => ({ kind: "b", b })), ...fit.windows.flatMap((w) => w.items).slice(0, 3).map((t) => ({ kind: "t", t }))].slice(0, 3);
     if (next3.length) nextCard.append(h("hr"), h("div", { class: "label" }, "Next 3 actionable"), h("div", { class: "list" }, next3.map((x) => x.kind === "b" ? occRow(occMap.get(x.b.occId), x.b, nowMin) : taskRow(x.t))));
     root.append(nextCard);
@@ -4856,7 +5032,11 @@
       "div",
       null,
       h("p", null, h("b", null, plan.tplName), " \xB7 Evening: ".concat(sel.selected.label)),
-      h("p", { class: "small muted" }, "Strength: ".concat(S.evening[["mon", "tue", "wed", "thu", "fri", "sat", "sun"][(new Date(date).getUTCDay() + 6) % 7]].strength || "rest day", " \xB7 Fluids target ").concat(actions.fluidTarget(date), " mL \xB7 Protein ").concat(S.targets.protein, " g")),
+      h("p", { class: "small muted" }, "Workout: ".concat((() => {
+        var _a;
+        const k = actions.workoutKeyFor(date) || S.evening[["mon", "tue", "wed", "thu", "fri", "sat", "sun"][(new Date(date).getUTCDay() + 6) % 7]].strength;
+        return k ? ((_a = S.workoutTemplates[k]) == null ? void 0 : _a.name) || k : "rest day";
+      })(), " \xB7 Fluids target ").concat(actions.fluidTarget(date), " mL \xB7 Protein ").concat(S.targets.protein, " g")),
       h("h2", { class: "h" }, "Fixed commitments"),
       plan.blocks.filter((b) => b.fixed || b.protected).map((b) => h("div", { class: "small" }, "".concat(b.start, " ").concat(b.title))),
       events.map((e) => h("div", { class: "small" }, "\u{1F4C5} ".concat(e.start || "", " ").concat(e.title))),
@@ -4886,6 +5066,67 @@
       h("div", { class: "stat" }, h("div", { class: "label" }, "Time logged"), h("div", { class: "v" }, "".concat(st.actualMin, "m"))),
       h("div", { class: "small muted", style: { gridColumn: "1/-1" } }, "Execution ".concat(st.pct == null ? "N/A" : st.pct + "%", " \xB7 planned ").concat(st.plannedMin, " min \xB7 skipped ").concat(st.skipped, " \xB7 open ").concat(st.open, ". Priorities done: ").concat((ov.prioritiesDone || []).filter(Boolean).length, "/3."))
     ) });
+  }
+  function coreCard(date, core) {
+    const { actions } = app;
+    const icon = { done: "\u2713", open: "", excused: "\u2013" };
+    const go = {
+      water: () => app.go("health/hydration"),
+      workout: () => app.go("health/training"),
+      morning: () => {
+        const el = document.querySelector("details.sect");
+        if (el) {
+          el.open = true;
+          el.scrollIntoView({ behavior: "smooth" });
+        }
+      },
+      evening: () => {
+        const o = actions.s.get("occurrences", "blk:".concat(date, ":e_mission")) || actions.s.get("occurrences", "blk:".concat(date, ":e_date"));
+        if (o) actions.toggle(o.id);
+      },
+      bedtime: () => {
+        const o = actions.dayOccurrences(date).find((x) => x.kind === "block" && x.xpRule === "bedtime");
+        if (o) actions.toggle(o.id);
+      }
+    };
+    const hint = {
+      water: () => {
+        const t = actions.fluidTarget(date), d = fluidTotals(actions.fluidsOn(date)).total;
+        return "".concat(d, " / ").concat(t, " mL");
+      },
+      workout: () => {
+        var _a;
+        const k = actions.workoutKeyFor(date);
+        return k ? ((_a = app.settings.workoutTemplates[k]) == null ? void 0 : _a.name) || "" : "";
+      },
+      morning: () => {
+        const m = actions.dayOccurrences(date).filter((o) => o.kind === "block" && o.section === "morning");
+        return "".concat(m.filter((o) => o.status === "complete").length, "/").concat(m.length, " morning blocks");
+      },
+      evening: () => {
+        const o = actions.s.get("occurrences", "blk:".concat(date, ":e_mission")) || actions.s.get("occurrences", "blk:".concat(date, ":e_date"));
+        return o ? o.title.replace(/^Evening mission: /, "") : "";
+      },
+      bedtime: () => ""
+    };
+    const done = core.eligible > 0 && core.complete === core.eligible;
+    return h(
+      "div",
+      { class: "card ".concat(done ? "ok" : "") },
+      h("div", { class: "row between" }, h("h3", { style: { margin: 0 } }, done ? "Today's 100% \u2014 done" : "Today's 100%"), h("span", { class: "pill" }, "".concat(core.complete, "/").concat(core.eligible))),
+      h("div", { class: "list", style: { marginTop: "8px" } }, core.items.map((i) => h(
+        "div",
+        { class: "item", style: { minHeight: "44px", cursor: "pointer" }, onclick: go[i.key] },
+        h("span", { class: "check", role: "img", "aria-label": i.state, style: i.state === "done" ? { background: "var(--ok)", borderColor: "var(--ok)", color: "#06120a" } : null }, icon[i.state]),
+        h("div", { class: "grow" }, i.label, (() => {
+          var _a;
+          const t = (_a = hint[i.key]) == null ? void 0 : _a.call(hint);
+          return t ? h("div", { class: "tiny muted" }, t) : null;
+        })()),
+        i.state === "excused" ? h("span", { class: "tiny muted" }, "excused") : null
+      ))),
+      h("div", { class: "tiny dim", style: { marginTop: "6px" } }, core.bonus ? "+".concat(core.bonus, " bonus done. ") : "", "Only these count toward 100%. Everything else is bonus. Change the list in Settings \u2192 XP.")
+    );
   }
 
   // js/ui/views/progress.js
@@ -4919,26 +5160,26 @@
         h("div", { class: "label" }, "Rank"),
         h("div", { class: "big" }, rank.toUpperCase()),
         h("div", { class: "small muted" }, "".concat(xp2.toLocaleString(), " lifetime XP").concat(nr ? " \xB7 ".concat(nr[1], " at L").concat(nr[0]) : "")),
-        h("div", { class: "tiny dim", style: { marginTop: "4px" } }, "Lifetime rank \u2260 current performance. Check daily execution below."),
+        h("div", { class: "tiny dim", style: { marginTop: "4px" } }, "Lifetime rank \u2260 current performance. Check your daily 100% below."),
         trainingXp(ev) && !S.countTrainingXp ? h("div", { class: "tiny acc", style: { marginTop: "4px" } }, "+".concat(trainingXp(ev), " training XP banked before Day 1 (not counted toward rank \u2014 change in Settings \u2192 XP).")) : null
       )
     )));
     const days = [...Array(14)].map((_, i) => addDays(today, i - 13)).filter((d) => d >= S.firstUseDate);
-    const ex = days.map((d) => ({ x: d, y: dayStats(app.actions.dayOccurrences(d)).pct }));
+    const ex = days.map((d) => ({ x: d, y: app.actions.core(d).pct }));
     const morningStreak = streak(today, S.firstUseDate, hitMorning, excused);
-    const strengthWeek = st.where("workouts", (w) => w.status === "complete" && w.date >= weekStart(today)).length;
+    const strengthWeek = new Set(app.actions.workoutHistory().filter((w) => w.date >= weekStart(today) && w.date <= today).map((w) => w.date)).size;
     root.append(h(
       "div",
       { class: "grid g2" },
-      h("div", { class: "stat" }, h("div", { class: "label" }, "Today's execution"), h("div", { class: "v" }, (() => {
-        const s2 = app.actions.stats(today);
-        return s2.pct == null ? "N/A" : "".concat(s2.pct, "%");
-      })())),
+      h("div", { class: "stat" }, h("div", { class: "label" }, "Today's 100%"), h("div", { class: "v" }, (() => {
+        const s2 = app.actions.core(today);
+        return s2.pct == null ? "N/A" : "".concat(Math.round(s2.pct), "%");
+      })()), h("div", { class: "tiny muted" }, "Core goals only")),
       h("div", { class: "stat" }, h("div", { class: "label" }, "Morning streak"), h("div", { class: "v" }, "".concat(morningStreak, " \u{1F525}")), h("div", { class: "tiny muted" }, "Illness/recovery days pause, not break")),
-      h("div", { class: "stat" }, h("div", { class: "label" }, "Strength this week"), h("div", { class: "v" }, "".concat(strengthWeek, " / ").concat(S.targets.strengthPerWeek))),
+      h("div", { class: "stat" }, h("div", { class: "label" }, "Workouts this week"), h("div", { class: "v" }, "".concat(strengthWeek, " / ").concat(S.targets.strengthPerWeek))),
       h("div", { class: "stat" }, h("div", { class: "label" }, "Campaign"), h("div", { class: "v" }, campaignDay(S.campaignStart, today) >= 1 ? "Day ".concat(campaignDay(S.campaignStart, today)) : "Training \xB7 T\u2212".concat(1 - campaignDay(S.campaignStart, today))), h("div", { class: "tiny muted" }, "Day 1 = ".concat(S.campaignStart, " \xB7 tracking since ").concat(S.firstUseDate)))
     ));
-    root.append(h("div", { class: "card" }, h("h3", null, "Daily execution % (14 days)"), chart([{ name: "Execution %", points: ex }], { type: "bar", title: "Daily execution", target: 100 }), h("div", { class: "tiny dim" }, "Completed eligible planned actions \xF7 eligible planned actions. Excused/rescheduled/N/A excluded with reasons kept. Days before first use are not shown.")));
+    root.append(h("div", { class: "card" }, h("h3", null, "Daily 100% (14 days)"), chart([{ name: "Core goals %", points: ex }], { type: "bar", title: "Daily core goals", target: 100 }), h("div", { class: "tiny dim" }, "Core goals done \xF7 core goals that applied that day (water, workout, morning, evening task, bedtime \u2014 change in Settings \u2192 XP). Excused goals are left out. Days before first use are not shown.")));
     const ax = attributeXp(ev);
     root.append(h(
       "div",
@@ -5047,7 +5288,7 @@
     const days = [...Array(7)].map((_, i) => addDays(ws, i)).filter((d) => d >= S.firstUseDate && d <= app.today);
     const occ = st.where("occurrences", (o) => o.date >= ws && o.date <= we).filter(app.actions.constructor.countable);
     const s2 = dayStats(occ);
-    const wk = st.where("workouts", (w) => w.date >= ws && w.date <= we && w.status === "complete");
+    const wk = [...new Set(app.actions.workoutHistory().filter((w) => w.date >= ws && w.date <= we).map((w) => w.date))];
     const hyd = days.filter((d) => fluidTotals(app.actions.fluidsOn(d)).total >= app.actions.fluidTarget(d)).length;
     const sl = st.where("sleep", (x) => x.date >= ws && x.date <= we);
     const cf = cashflow(st.all("transactions"), [ws, we]);
@@ -5067,7 +5308,7 @@
     const dates = st.where("occurrences", (o) => o.id.endsWith(":e_date") && o.date >= ws && o.date <= we && o.status === "complete").length;
     const adj = [];
     if (!days.length) adj.push("Insufficient data this week.");
-    if (wk.length < S.targets.strengthPerWeek && days.length >= 5) adj.push("Strength ".concat(wk.length, "/").concat(S.targets.strengthPerWeek, ": move sessions earlier or shorten accessories rather than skipping."));
+    if (wk.length < S.targets.strengthPerWeek && days.length >= 5) adj.push("Workouts ".concat(wk.length, "/").concat(S.targets.strengthPerWeek, ": the rotation waits for you, so just do the next one \u2014 15 minutes is enough."));
     if (sl.length && sl.reduce((a, b) => a + b.hours, 0) / sl.length < S.sleep.targetMinH) adj.push("Average sleep under target: protect lights-out; later wake after disrupted nights is fine.");
     if (s2.skipped > 3) adj.push("".concat(s2.skipped, " skipped actions: reschedule instead of skipping, or trim the plan."));
     if (overdueHh.length > 3) adj.push("".concat(overdueHh.length, " household items overdue: deactivate what doesn't apply or move to backlog."));
@@ -5086,7 +5327,7 @@
         L2("Days with data", "".concat(r.days, "/7")),
         L2("Planned / completed / excused+moved", "".concat(r.s.total, " / ").concat(r.s.complete, " / ").concat(r.s.excused + r.s.deferred + r.s.na)),
         L2("Execution", r.s.pct == null ? "N/A" : r.s.pct + "%"),
-        L2("Strength sessions", "".concat(r.wk, " / ").concat(S.targets.strengthPerWeek)),
+        L2("Workouts", "".concat(r.wk, " / ").concat(S.targets.strengthPerWeek)),
         L2("Hydration target days", "".concat(r.hyd, " / ").concat(r.days)),
         L2("Food logged days", r.food ? "".concat(r.food) : "Not logged"),
         L2("Avg sleep", r.sleepAvg == null ? "Insufficient data" : "".concat(round(r.sleepAvg, 1), " h")),
@@ -5421,11 +5662,12 @@
       h("h3", null, "Evening routine & three-choice priorities"),
       h("p", { class: "small muted" }, "Capacity: ".concat(cap.total / 60, " h/week (Sun excluded), of which ").concat(cap.gaming / 60, " h protected gaming \u2192 ").concat((cap.work / 60).toFixed(1), " h work.")),
       DAY_KEYS.map((dk, i) => {
+        var _a;
         const ev = S.evening[dk];
         return h(
           "div",
           { class: "card flat", style: { padding: "10px" } },
-          h("div", { class: "row between" }, h("b", null, WEEKDAY_NAMES[i]), h("select", { style: { width: "150px" }, "aria-label": "".concat(dk, " strength"), onchange: (e) => app.store.saveSettings((s2) => {
+          h("div", { class: "row between" }, h("b", null, WEEKDAY_NAMES[i]), (((_a = S.training) == null ? void 0 : _a.rotation) || []).length ? h("span", { class: "tiny muted" }, "Workout: next in rotation") : h("select", { style: { width: "150px" }, "aria-label": "".concat(dk, " strength"), onchange: (e) => app.store.saveSettings((s2) => {
             s2.evening[dk].strength = e.target.value || null;
             return s2;
           }) }, strengthOpts.map(([v, l]) => h("option", { value: v, selected: (ev.strength || "") === v }, l)))),
@@ -5507,9 +5749,13 @@
         h(
           "div",
           { class: "grid g4", style: { marginTop: "6px" } },
-          ...[["sets", "Sets"], ["repMin", "Min"], ["repMax", "Max"], ["rest", "Rest s"]].map(([k, l]) => h("label", { class: "tiny muted" }, l, h("input", { type: "number", value: e[k], oninput: (ev) => {
-            e[k] = Number(ev.target.value);
-          } })))
+          ...[["sets", "Sets"], ["repMin", "Min reps"], ["repMax", "Max reps"], ["rest", "Rest s"]].map(([k, l]) => {
+            var _a;
+            return h("label", { class: "tiny muted" }, l, h("input", { type: "number", value: (_a = e[k]) != null ? _a : "", placeholder: k === "repMin" || k === "repMax" ? "fail" : "", oninput: (ev) => {
+              e[k] = ev.target.value === "" ? null : Number(ev.target.value);
+              if (k === "repMin" || k === "repMax") e.toFailure = e.repMin == null;
+            } }));
+          })
         ),
         h("div", { class: "grid g2", style: { marginTop: "6px" } }, h("input", { type: "text", value: e.alt || "", placeholder: "Substitution", oninput: (ev) => {
           e.alt = ev.target.value;
@@ -5526,7 +5772,7 @@
         } }, "Remove"))
       )),
       h("div", { class: "row" }, h("button", { class: "btn sm", onclick: () => {
-        w.exercises.push({ id: "ex" + Date.now().toString(36), name: "New exercise", sets: 3, repMin: 8, repMax: 12, unit: "reps", rest: 90 });
+        w.exercises.push({ id: "ex" + Date.now().toString(36), name: "New exercise", sets: 2, repMin: null, repMax: null, toFailure: true, unit: "reps", rest: 45 });
         draw();
       } }, "+ Exercise"), h("button", { class: "btn primary", onclick: () => app.store.saveSettings((s2) => {
         s2.workoutTemplates[key] = w;
@@ -5546,7 +5792,56 @@
         w.name = e.target.value;
       } })),
       body2,
-      h("p", { class: "tiny dim" }, 'Default 3 working sets (2 for leg extension/split squat). If an exercise "requires" equipment marked unavailable in Equipment, its substitution is used automatically.')
+      h("p", { class: "tiny dim" }, 'Leave Min/Max reps empty for "to failure". If an exercise "requires" equipment marked unavailable in Equipment, its substitution is used automatically.')
+    ));
+    rotationCard(root);
+  }
+  function rotationCard(root) {
+    var _a, _b;
+    const S = app.settings;
+    const rot = (((_a = S.training) == null ? void 0 : _a.rotation) || []).filter((k) => S.workoutTemplates[k]);
+    const saveRot = (r) => app.store.saveSettings((s2) => {
+      s2.training = { ...s2.training || {}, rotation: r };
+      return s2;
+    });
+    const others = Object.entries(S.workoutTemplates).filter(([k]) => !rot.includes(k));
+    root.append(h(
+      "div",
+      { class: "card" },
+      h("h3", null, "Workout rotation"),
+      h("p", { class: "small muted" }, "One workout a day, in this order, then back to the top. A missed day never skips one; it waits for you. With 4 in the rotation each muscle group gets 3 days off."),
+      rot.length ? h("div", { class: "list" }, rot.map((k, i) => h(
+        "div",
+        { class: "item", style: { minHeight: "44px" } },
+        h("span", { class: "mono" }, "".concat(i + 1, ".")),
+        h("div", { class: "grow" }, S.workoutTemplates[k].name),
+        h("button", { class: "btn sm ghost", disabled: i === 0, "aria-label": "Move up", onclick: () => {
+          const r = [...rot];
+          [r[i - 1], r[i]] = [r[i], r[i - 1]];
+          saveRot(r);
+        } }, "\u2191"),
+        h("button", { class: "btn sm ghost", disabled: i === rot.length - 1, "aria-label": "Move down", onclick: () => {
+          const r = [...rot];
+          [r[i + 1], r[i]] = [r[i], r[i + 1]];
+          saveRot(r);
+        } }, "\u2193"),
+        h("button", { class: "btn sm ghost", "aria-label": "Remove from rotation", onclick: () => saveRot(rot.filter((x) => x !== k)) }, "\u2715")
+      ))) : h("p", { class: "small" }, "Rotation is off: workouts follow the per-day choice in Settings \u2192 Evening."),
+      others.length ? h("div", { class: "row wrap", style: { marginTop: "8px" } }, others.map(([k, w]) => h("button", { class: "btn sm", onclick: () => saveRot([...rot, k]) }, "+ ".concat(w.name)))) : null,
+      h(
+        "div",
+        { class: "row wrap", style: { marginTop: "8px" } },
+        h("label", { class: "tiny muted" }, "Minutes per workout ", h("input", { type: "number", min: 5, max: 60, style: { width: "80px" }, value: ((_b = S.training) == null ? void 0 : _b.minutes) || 15, onchange: (e) => app.store.saveSettings((s2) => {
+          s2.training = { ...s2.training || {}, minutes: Math.max(5, Number(e.target.value) || 15) };
+          return s2;
+        }) })),
+        h("button", { class: "btn sm", onclick: () => app.store.saveSettings((s2) => {
+          const k = "w" + Date.now().toString(36);
+          s2.workoutTemplates[k] = { name: "New routine", simple: true, exercises: [] };
+          app.ui.woSel = k;
+          return s2;
+        }) }, "+ New routine")
+      )
     ));
   }
   function commander(root) {
@@ -5620,8 +5915,29 @@
       h("p", { class: "tiny dim" }, 'Tip: create a calendar called "P2027" first and add the events to it, so you can delete and re-import cleanly after changing your schedule. Calendar events don\'t update by themselves when you edit the plan.')
     );
   }
+  function coreGoalsCard(root) {
+    const S = app.settings;
+    const goals2 = S.coreGoals || [];
+    const byKey = new Map(goals2.map((g) => [g.key, g]));
+    const set = (key, enabled) => app.store.saveSettings((s2) => {
+      const list = Object.keys(CORE_GOALS).map((k) => {
+        var _a;
+        return { ...byKey.get(k) || { key: k }, key: k, enabled: k === key ? enabled : ((_a = byKey.get(k)) == null ? void 0 : _a.enabled) !== false && byKey.has(k) };
+      });
+      s2.coreGoals = list;
+      return s2;
+    });
+    root.append(h(
+      "div",
+      { class: "card" },
+      h("h3", null, "What counts toward 100%"),
+      h("p", { class: "small muted" }, "Finish these and the day is 100%. Everything else you tick is bonus XP and never lowers your score."),
+      Object.entries(CORE_GOALS).map(([k, label]) => h("label", { class: "togrow" }, h("span", null, label), h("input", { type: "checkbox", class: "tog", checked: byKey.has(k) && byKey.get(k).enabled !== false, onchange: (e) => set(k, e.target.checked) })))
+    ));
+  }
   function xp(root) {
     const S = app.settings;
+    coreGoalsCard(root);
     const rules = structuredClone(S.xpRules);
     root.append(h(
       "div",
