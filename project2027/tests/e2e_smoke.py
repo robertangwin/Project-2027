@@ -97,6 +97,8 @@ with sync_playwright() as p:
     page.goto(BASE + '#/today'); page.wait_for_timeout(500)
     check("Today's 100%" in page.inner_text('main'), 'core goals card on Today')
     check(page.evaluate("window.__app.actions.core(window.__app.store.today()).items.find(i => i.key === 'workout').state") == 'done', 'workout core goal ticked')
+    page.click('.item:has-text("Morning routine")'); page.wait_for_timeout(800)
+    check(page.evaluate("window.__app.actions.core(window.__app.store.today()).items.find(i => i.key === 'morning').state") in ('done', 'excused'), 'one tap ticks the whole morning routine')
 
     # Backup export download
     page.goto(BASE + '#/settings/data'); page.wait_for_timeout(300)

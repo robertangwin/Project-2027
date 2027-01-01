@@ -128,10 +128,14 @@ test('daily 100% counts only the 5 core goals; extras are bonus', async () => {
   c = a.core(d);
   assert.equal(c.complete, 4, JSON.stringify(c.items));
   assert.equal(c.pct, 80);
-  for (const o of a.dayOccurrences(d).filter((o) => o.section === 'morning' && o.kind === 'block')) await a.setStatus(o.id, 'complete');
+  await a.setMorning(d, true); // one tap ticks the whole routine
   c = a.core(d);
   assert.equal(c.pct, 100);
   assert.ok(a.stats(d).pct < 100, 'all-actions % is still lower — the rest is bonus');
+  assert.ok(a.s.get('xpEvents', `morning:${d}`), 'morning XP awarded once');
+  await a.setMorning(d, false);
+  assert.equal(a.core(d).items.find((i) => i.key === 'morning').state, 'open');
+  await a.setMorning(d, true);
   // Illness excuses the workout instead of lowering the score
   const d2 = '2027-01-03';
   await a.setOverride(d2, { flags: { illness: true } });
