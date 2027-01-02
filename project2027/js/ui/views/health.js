@@ -4,6 +4,7 @@ import { collectionView, editRecord, opt } from '../crud.js';
 import { fluidTotals, fastState, recipeTotals, foodDayTotals, progressionSuggestion, personalRecords, bmi, mifflin, rollingAvg, round, isNum } from '../../core/calc.js';
 import { localTime, localMinutes, toMin, fmtClock, fmtDuration, addDays, weekStart, localDate, zonedTs, fmtDateShort, daysBetween } from '../../core/time.js';
 import { dayKey } from '../../core/schedule.js';
+import { moveFor, moveFigure, MOVES, videoUrl } from '../moves.js';
 import { lifetimeXp, award, reverse, allXp } from '../../core/xp.js';
 
 const TABS = [['hydration', 'Water'], ['fasting', 'Fasting'], ['nutrition', 'Food'], ['training', 'Training'], ['body', 'Body'], ['sleep', 'Sleep'], ['activity', 'Activity'], ['habits', 'Habits']];
@@ -270,7 +271,7 @@ function training(root) {
     root.append(h('div', { class: 'card hero' }, h('div', { class: 'label' }, doneToday.length ? 'Today · done ✓' : 'Today'), h('h3', null, tw ? tw.name : 'Rest day — recovery counts'),
       rot.length ? h('div', { class: 'small muted' }, 'Rotation: ', rot.map((k, i) => h('span', { class: k === todayKey ? 'acc' : '' }, (i ? ' → ' : '') + S.workoutTemplates[k].name)), '. Missed a day? It just waits for you.') : null,
       ov?.flags?.illness ? h('div', { class: 'badc small' }, 'Illness flagged. Recovery is the assignment. Do not train through an injury.') : null,
-      tw ? h('div', { class: 'list', style: { marginTop: '8px' } }, tw.exercises.map((e) => h('div', { class: 'small', style: { padding: '4px 0' } }, '• ', e.name, h('span', { class: 'muted' }, ` — ${repLabel(e)}`)))) : null,
+      tw ? h('div', { class: 'list', style: { marginTop: '8px' } }, tw.exercises.map((e) => h('div', { class: 'item', style: { minHeight: '44px', cursor: 'pointer', gap: '10px' }, onclick: () => howTo(e) }, demoThumb(e), h('div', { class: 'grow small' }, e.name, h('div', { class: 'tiny muted' }, repLabel(e))), h('span', { class: 'tiny acc' }, 'How ›')))) : null,
       tw ? h('button', { class: 'btn primary block', style: { marginTop: '10px' }, onclick: () => startWorkout(todayKey) }, doneToday.length ? `Do ${tw.name} again` : `Start ${tw.name}`) : null,
       h('details', { style: { marginTop: '10px' } }, h('summary', { class: 'small muted' }, 'Do a different one today'),
         h('div', { class: 'grid g2', style: { marginTop: '8px' } }, Object.entries(S.workoutTemplates).filter(([k]) => k !== todayKey).map(([k, w]) => h('button', { class: 'btn', onclick: () => startWorkout(k) }, w.name))))));
@@ -298,6 +299,19 @@ function training(root) {
     row: (e) => ({ title: e.name, sub: `${e.loads || 'loads unset'}${e.increment ? ` · +${e.increment} kg steps` : ''}`, right: e.available === true ? '✓' : e.available === false ? '✕' : '?' }) }));
   if (sub === 'cardio') activity(root, true);
 }
+
+/** How-to sheet: looping demo, one-line cue, and an optional YouTube search. */
+export function howTo(ex) {
+  const key = moveFor(ex);
+  const name = ex.name || ex.exName;
+  const fig = key ? moveFigure(key, { size: 'lg' }) : null;
+  sheet(name, h('div', null,
+    fig ? h('div', { class: 'mfstage' }, fig) : h('p', { class: 'small muted' }, 'No demo drawn for this one yet.'),
+    key ? h('p', { style: { marginTop: '10px' } }, MOVES[key].cue) : null,
+    h('p', { class: 'tiny muted' }, repLabel(ex)),
+    h('a', { class: 'btn block', href: videoUrl(name), target: '_blank', rel: 'noopener noreferrer', style: { marginTop: '8px', textDecoration: 'none' } }, '▶ Watch a video (opens YouTube)')));
+}
+const demoThumb = (ex) => { const k = moveFor(ex); if (!k) return null; const f = moveFigure(k, { size: 'sm' }); return h('button', { class: 'mfbtn', 'aria-label': `How to do ${ex.name || ex.exName}`, onclick: (e) => { e.stopPropagation(); howTo(ex); } }, f); };
 
 export function repLabel(e) {
   const unit = e.unit === 'sec' ? ' (hold)' : '';
@@ -381,7 +395,7 @@ function simpleLogger(root, w) {
   const upd = () => { countEl.textContent = `${doneCount()}/${exs.length}`; };
   upd();
   root.append(h('div', { class: 'card hero' }, h('div', { class: 'row between' }, h('div', null, h('div', { class: 'label' }, 'Workout'), h('h3', { style: { margin: 0 } }, w.name)), h('div', { class: 'big' }, elapsedEl)),
-    h('div', { class: 'row between', style: { marginTop: '6px' } }, h('div', { class: 'small muted' }, 'Each exercise: sets to failure, good form. Tick it when done.'), countEl)));
+    h('div', { class: 'row between', style: { marginTop: '6px' } }, h('div', { class: 'small muted' }, 'Each exercise: sets to failure, good form. Tick it when done. Tap a figure to see how.'), countEl)));
   root.append(h('div', { class: 'card' }, h('div', { class: 'list' }, exs.map((ex) => {
     const rows = w.sets.filter((s) => s.exId === ex.id);
     const name = rows[0].exName;
@@ -392,7 +406,7 @@ function simpleLogger(root, w) {
       if (doneCount() === exs.length) await finish();
     } }, isDone() ? '✓' : '');
     const reps = h('details', null, h('summary', { class: 'tiny muted' }, 'Log reps (optional)'), h('div', { class: 'row wrap', style: { marginTop: '4px' } }, rows.map((r) => h('input', { type: 'number', inputmode: 'numeric', style: { width: '80px' }, value: r.reps ?? '', placeholder: `Set ${r.setNo}`, 'aria-label': `${name} set ${r.setNo} ${ex.unit === 'sec' ? 'seconds' : 'reps'}`, oninput: (e) => { r.reps = e.target.value === '' ? null : Number(e.target.value); save(); } }))));
-    return h('div', { class: 'item', style: { alignItems: 'flex-start' } }, chk, h('div', { class: 'grow' }, h('div', { style: { fontWeight: 600 } }, name), h('div', { class: 'tiny muted' }, repLabel(ex)), reps));
+    return h('div', { class: 'item', style: { alignItems: 'flex-start' } }, chk, h('div', { class: 'grow' }, h('div', { style: { fontWeight: 600 } }, name), h('div', { class: 'tiny muted' }, repLabel(ex), ' · ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); howTo(ex); } }, 'how to')), reps), demoThumb(ex));
   }))));
   root.append(h('div', { class: 'grid g2' },
     h('button', { class: 'btn primary', onclick: finish }, 'Finish workout'),
