@@ -207,3 +207,17 @@ table.t td.n, table.t th.n { text-align: right; font-family: var(--mono); }
 .no-flexgap .col > * + *, .no-flexgap .sheet .actions > * + * { margin-top: 6px; }
 .no-flexgap .sheet .actions > * + * { margin-top: 0; margin-left: 8px; }
 .no-flexgap .seg > * + * { margin-left: 3px; }
+
+/* Exercise demo figures */
+.movefig { display: block; }
+.movefig.sm { width: 92px; height: 66px; }
+.movefig.lg { width: 100%; height: auto; max-height: 46vh; margin: 0 auto; }
+.movefig .mf-ground { stroke: var(--line2); stroke-width: 1; }
+.movefig .mf-near, .movefig .mf-body { stroke: var(--accent); stroke-width: 3.2; stroke-linecap: round; }
+.movefig .mf-far { stroke: var(--accent); stroke-width: 3.2; stroke-linecap: round; opacity: .4; }
+.movefig .mf-head { fill: none; stroke: var(--accent); stroke-width: 2.6; }
+.movefig .mf-db { fill: var(--info); stroke: var(--info); stroke-width: 1; }
+.movefig .mf-db.bar { stroke-width: 2.2; }
+.movefig .mf-db.far { opacity: .45; }
+.mfbtn { background: var(--panel2); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 2px; flex: 0 0 auto; color: inherit; }
+.mfstage { background: var(--bg2); border: 1px solid var(--line); border-radius: var(--r); padding: 8px; }
