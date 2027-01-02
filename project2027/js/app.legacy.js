@@ -1263,8 +1263,8 @@
     return (data2.assessments || []).filter((a) => !["done", "blocked"].includes(a.status)).sort((a, b) => (a.due || "9999") < (b.due || "9999") ? -1 : 1);
   }
   function actionableCars(data2) {
-    const live = new Set((data2.vehicles || []).filter((v) => !["sold", "archived", "sourcing"].includes(v.status)).map((v) => v.id));
-    return (data2.vehicleJobs || []).filter((j) => live.has(j.vehicleId) && j.status === "todo" && !j.blocked && j.partsReady !== false && j.toolsReady !== false).sort((a, b) => {
+    const live2 = new Set((data2.vehicles || []).filter((v) => !["sold", "archived", "sourcing"].includes(v.status)).map((v) => v.id));
+    return (data2.vehicleJobs || []).filter((j) => live2.has(j.vehicleId) && j.status === "todo" && !j.blocked && j.partsReady !== false && j.toolsReady !== false).sort((a, b) => {
       var _a, _b;
       return ((_a = a.order) != null ? _a : 99) - ((_b = b.order) != null ? _b : 99);
     });
@@ -2061,36 +2061,36 @@
 
   // js/ui/dom.js
   function h(tag, props, ...kids) {
-    const el = document.createElement(tag);
+    const el2 = document.createElement(tag);
     if (props) for (const [k, v] of Object.entries(props)) {
       if (v == null || v === false) continue;
-      if (k === "class") el.className = v;
-      else if (k === "style" && typeof v === "object") Object.assign(el.style, v);
-      else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2).toLowerCase(), v);
-      else if (k === "html") el.innerHTML = v;
-      else if (k in el && !k.startsWith("aria") && !k.startsWith("data") && k !== "list" && k !== "role") {
+      if (k === "class") el2.className = v;
+      else if (k === "style" && typeof v === "object") Object.assign(el2.style, v);
+      else if (k.startsWith("on") && typeof v === "function") el2.addEventListener(k.slice(2).toLowerCase(), v);
+      else if (k === "html") el2.innerHTML = v;
+      else if (k in el2 && !k.startsWith("aria") && !k.startsWith("data") && k !== "list" && k !== "role") {
         try {
-          el[k] = v;
+          el2[k] = v;
         } catch {
-          el.setAttribute(k, v);
+          el2.setAttribute(k, v);
         }
-      } else el.setAttribute(k, v === true ? "" : v);
+      } else el2.setAttribute(k, v === true ? "" : v);
     }
-    append(el, kids);
-    return el;
+    append(el2, kids);
+    return el2;
   }
-  function append(el, kids) {
+  function append(el2, kids) {
     for (const k of kids.flat(Infinity)) {
       if (k == null || k === false) continue;
-      el.append(k instanceof Node ? k : document.createTextNode(String(k)));
+      el2.append(k instanceof Node ? k : document.createTextNode(String(k)));
     }
   }
   var svgNS = "http://www.w3.org/2000/svg";
   function s(tag, attrs = {}, ...kids) {
-    const el = document.createElementNS(svgNS, tag);
-    for (const [k, v] of Object.entries(attrs)) if (v != null) el.setAttribute(k, v);
-    append(el, kids);
-    return el;
+    const el2 = document.createElementNS(svgNS, tag);
+    for (const [k, v] of Object.entries(attrs)) if (v != null) el2.setAttribute(k, v);
+    append(el2, kids);
+    return el2;
   }
   var audioCtx;
   function beep(kind = "ok", enabled = true) {
@@ -2122,9 +2122,9 @@
   }
   function xpFloat(amount, x, y) {
     if (!amount) return;
-    const el = h("div", { class: "xpfloat", style: { left: (x || innerWidth / 2) + "px", top: (y || innerHeight / 2) + "px" } }, "+".concat(amount, " XP"));
-    document.body.append(el);
-    setTimeout(() => el.remove(), 1e3);
+    const el2 = h("div", { class: "xpfloat", style: { left: (x || innerWidth / 2) + "px", top: (y || innerHeight / 2) + "px" } }, "+".concat(amount, " XP"));
+    document.body.append(el2);
+    setTimeout(() => el2.remove(), 1e3);
   }
   function sheet(title, body2, { actions = [], onClose, wide } = {}) {
     const prev = document.activeElement;
@@ -2244,15 +2244,15 @@
         out[f.key] = [...form.querySelectorAll('[data-multi="'.concat(f.key, '"] .chip[aria-pressed="true"]'))].map((b) => f.numeric ? Number(b.dataset.val) : b.dataset.val);
         continue;
       }
-      const el = form.querySelector('[data-key="'.concat(f.key, '"]'));
-      if (!el) continue;
+      const el2 = form.querySelector('[data-key="'.concat(f.key, '"]'));
+      if (!el2) continue;
       let v;
-      if (f.type === "toggle") v = el.checked;
-      else if (f.type === "number") v = el.value === "" ? null : Number(el.value);
+      if (f.type === "toggle") v = el2.checked;
+      else if (f.type === "number") v = el2.value === "" ? null : Number(el2.value);
       else if (f.type === "money") {
-        v = toCents(el.value);
-        if (el.value.trim() && v == null) errors.push("".concat(f.label, ": invalid amount"));
-      } else v = el.value === "" ? f.type === "text" || f.type === "textarea" || !f.type ? "" : null : el.value;
+        v = toCents(el2.value);
+        if (el2.value.trim() && v == null) errors.push("".concat(f.label, ": invalid amount"));
+      } else v = el2.value === "" ? f.type === "text" || f.type === "textarea" || !f.type ? "" : null : el2.value;
       if (f.numericSelect && v != null) v = Number(v);
       if (f.required && (v == null || v === "")) errors.push("".concat(f.label, " is required"));
       if (f.type === "number" && v != null && Number.isNaN(v)) errors.push("".concat(f.label, ": not a number"));
@@ -2303,7 +2303,7 @@
   function chart(series, { type = "line", height = 160, yFmt = (v) => v, title = "Chart", target } = {}) {
     const pts = series.flatMap((sr) => sr.points);
     if (!pts.length) return h("div", { class: "empty small" }, h("span", { class: "ic" }, "\u{1F4C9}"), "Insufficient data yet.");
-    const W = 320, H = height, P = { l: 34, r: 8, t: 10, b: 22 };
+    const W = 320, H = height, P2 = { l: 34, r: 8, t: 10, b: 22 };
     const labels = [...new Set(pts.map((p) => p.x))];
     const ys = pts.map((p) => p.y).filter(isNum).concat(target != null ? [target] : []);
     let min = Math.min(0, ...ys), max = Math.max(...ys, 1);
@@ -2314,16 +2314,16 @@
       min -= pad2;
       max += pad2;
     }
-    const X = (i) => P.l + (labels.length === 1 ? (W - P.l - P.r) / 2 : i * (W - P.l - P.r) / (labels.length - 1));
-    const Y = (v) => P.t + (1 - (v - min) / (max - min || 1)) * (H - P.t - P.b);
+    const X = (i) => P2.l + (labels.length === 1 ? (W - P2.l - P2.r) / 2 : i * (W - P2.l - P2.r) / (labels.length - 1));
+    const Y = (v) => P2.t + (1 - (v - min) / (max - min || 1)) * (H - P2.t - P2.b);
     const g = s("svg", { class: "chart", viewBox: "0 0 ".concat(W, " ").concat(H), role: "img", "aria-label": title });
     const grid = s("g", { class: "grid" });
     for (let i = 0; i <= 3; i++) {
       const v = min + (max - min) * i / 3;
-      grid.append(s("line", { x1: P.l, x2: W - P.r, y1: Y(v), y2: Y(v) }), s("text", { x: 2, y: Y(v) + 3 }, String(yFmt(Math.round(v * 10) / 10))));
+      grid.append(s("line", { x1: P2.l, x2: W - P2.r, y1: Y(v), y2: Y(v) }), s("text", { x: 2, y: Y(v) + 3 }, String(yFmt(Math.round(v * 10) / 10))));
     }
     g.append(grid);
-    if (target != null) g.append(s("line", { x1: P.l, x2: W - P.r, y1: Y(target), y2: Y(target), stroke: "var(--ok)", "stroke-dasharray": "4 3" }));
+    if (target != null) g.append(s("line", { x1: P2.l, x2: W - P2.r, y1: Y(target), y2: Y(target), stroke: "var(--ok)", "stroke-dasharray": "4 3" }));
     const step = Math.ceil(labels.length / 6);
     labels.forEach((l, i) => {
       if (i % step === 0 || i === labels.length - 1) g.append(s("text", { x: X(i), y: H - 6, "text-anchor": "middle" }, String(l).slice(5) || l));
@@ -2331,7 +2331,7 @@
     series.forEach((sr, si) => {
       const color = sr.color || "var(--accent)";
       if (type === "bar") {
-        const bw = Math.max(3, (W - P.l - P.r) / labels.length * 0.7 / series.length);
+        const bw = Math.max(3, (W - P2.l - P2.r) / labels.length * 0.7 / series.length);
         sr.points.forEach((p) => {
           const i = labels.indexOf(p.x);
           if (!isNum(p.y)) return;
@@ -2497,25 +2497,25 @@
       }
       for (const r of rows.slice(0, limit)) {
         const v = row(r);
-        const el = v instanceof Node ? v : h(
+        const el2 = v instanceof Node ? v : h(
           "div",
           { class: "item" },
           v.left || null,
           h("div", { class: "grow" }, h("div", { class: "t" }, v.title), v.sub && h("div", { class: "small muted" }, v.sub)),
           v.right != null ? h("div", { class: "mono small", style: { textAlign: "right" } }, v.right) : null
         );
-        el.tabIndex = 0;
-        el.style.cursor = "pointer";
-        el.setAttribute("role", "button");
+        el2.tabIndex = 0;
+        el2.style.cursor = "pointer";
+        el2.setAttribute("role", "button");
         const open = (e) => {
           if (e.target.closest("button,input,a,select")) return;
           editRecord(coll, fields, r, { onSaved, transform, title: editTitle || "Edit" });
         };
-        el.addEventListener("click", open);
-        el.addEventListener("keydown", (e) => {
+        el2.addEventListener("click", open);
+        el2.addEventListener("keydown", (e) => {
           if (e.key === "Enter") open(e);
         });
-        listEl.append(el);
+        listEl.append(el2);
       }
       if (rows.length > limit) listEl.append(h("div", { class: "small muted", style: { padding: "8px" } }, "Showing ".concat(limit, " of ").concat(rows.length, ". Use search to narrow.")));
     };
@@ -2738,22 +2738,22 @@
     const st = app.store;
     const id = app.route.parts[1] === "v" ? app.route.parts[2] : null;
     if (id) return vehicleDetail(root, st.get("vehicles", id));
-    const P = carPortfolio(st.all("vehicles"), st.all("vehicleExpenses"), st.all("sessions"));
+    const P2 = carPortfolio(st.all("vehicles"), st.all("vehicleExpenses"), st.all("sessions"));
     root.append(h(
       "div",
       { class: "card hero" },
       h(
         "div",
         { class: "grid g2" },
-        h("div", { class: "stat" }, h("div", { class: "label" }, "Capital tied up"), h("div", { class: "v" }, money(P.capitalTied))),
-        h("div", { class: "stat" }, h("div", { class: "label" }, "Realised profit (pre-tax)"), h("div", { class: "v ok" }, P.realisedProfit == null ? "None yet" : money(P.realisedProfit))),
-        h("div", { class: "stat" }, h("div", { class: "label" }, "Expected (estimate, not cash)"), h("div", { class: "v muted" }, money(P.expectedProfit))),
-        h("div", { class: "stat" }, h("div", { class: "label" }, "Sold \xB7 profitable"), h("div", { class: "v" }, "".concat(P.soldCount, " \xB7 ").concat(P.profitableCount)))
+        h("div", { class: "stat" }, h("div", { class: "label" }, "Capital tied up"), h("div", { class: "v" }, money(P2.capitalTied))),
+        h("div", { class: "stat" }, h("div", { class: "label" }, "Realised profit (pre-tax)"), h("div", { class: "v ok" }, P2.realisedProfit == null ? "None yet" : money(P2.realisedProfit))),
+        h("div", { class: "stat" }, h("div", { class: "label" }, "Expected (estimate, not cash)"), h("div", { class: "v muted" }, money(P2.expectedProfit))),
+        h("div", { class: "stat" }, h("div", { class: "label" }, "Sold \xB7 profitable"), h("div", { class: "v" }, "".concat(P2.soldCount, " \xB7 ").concat(P2.profitableCount)))
       ),
       h("button", { class: "btn primary block", style: { marginTop: "10px" }, onclick: () => editRecord("vehicles", vFields, null, { title: "Add vehicle", defaults: { status: "acquired", purchaseDate: app.today }, onSaved: (v) => app.go("work/cars/v/" + v.id) }) }, "+ Vehicle project")
     ));
-    const active = P.rows.filter((r) => !["sold", "archived"].includes(r.v.status));
-    const done = P.rows.filter((r) => ["sold", "archived"].includes(r.v.status));
+    const active = P2.rows.filter((r) => !["sold", "archived"].includes(r.v.status));
+    const done = P2.rows.filter((r) => ["sold", "archived"].includes(r.v.status));
     const card = ({ v, f }) => {
       const jobs = st.where("vehicleJobs", (j) => j.vehicleId === v.id);
       const nextJob = jobs.filter((j) => j.status === "todo").sort((a, b) => {
@@ -2770,8 +2770,8 @@
     };
     root.append(h("h2", { class: "h" }, "Active"), active.length ? active.map(card) : empty("\u{1F697}", "No active vehicle projects."));
     if (done.length) root.append(h("details", { class: "sect" }, h("summary", null, "Sold / archived (".concat(done.length, ")")), h("div", { class: "body" }, done.map(card))));
-    const months = Object.keys(P.byMonth).sort();
-    if (months.length) root.append(h("div", { class: "card" }, h("h3", null, "Monthly realised profit"), chart([{ name: "Profit $", points: months.map((m) => ({ x: m, y: P.byMonth[m].profit / 100 })) }], { type: "bar", yFmt: (v) => "$" + v, title: "Monthly car profit" })));
+    const months = Object.keys(P2.byMonth).sort();
+    if (months.length) root.append(h("div", { class: "card" }, h("h3", null, "Monthly realised profit"), chart([{ name: "Profit $", points: months.map((m) => ({ x: m, y: P2.byMonth[m].profit / 100 })) }], { type: "bar", yFmt: (v) => "$" + v, title: "Monthly car profit" })));
     root.append(h("p", { class: "tiny dim" }, "Formula: cost = purchase + attributable expenses; profit = net sale proceeds \u2212 cost; ROI = profit / cost; profit/hour = profit / actual hours. Before tax. Verify local licensing, dealer thresholds, tax and consumer obligations yourself \u2014 not hardcoded here. Never conceal faults."));
   }
   function vehicleDetail(root, v) {
@@ -3542,6 +3542,320 @@
     }
   }
 
+  // js/ui/moves.js
+  var L2 = { torso: 30, upper: 15, fore: 14, thigh: 21, shin: 20, head: 5.5, neck: 8.5 };
+  var rad = (d) => d * Math.PI / 180;
+  function ik(root, target, a, b, pole) {
+    const dx = target[0] - root[0], dy = target[1] - root[1];
+    const d = Math.max(Math.abs(a - b) + 0.01, Math.min(a + b - 0.01, Math.hypot(dx, dy)));
+    const base = Math.atan2(dy, dx);
+    const off = Math.acos(Math.max(-1, Math.min(1, (a * a + d * d - b * b) / (2 * a * d))));
+    const j1 = [root[0] + a * Math.cos(base + off), root[1] + a * Math.sin(base + off)];
+    const j2 = [root[0] + a * Math.cos(base - off), root[1] + a * Math.sin(base - off)];
+    const dist = (p) => (p[0] - pole[0]) ** 2 + (p[1] - pole[1]) ** 2;
+    const joint = dist(j1) <= dist(j2) ? j1 : j2;
+    const end = [root[0] + d * Math.cos(base), root[1] + d * Math.sin(base)];
+    return [joint, end];
+  }
+  var STAND = { hip: [50, 42], torso: 90, hands: [[51, 44], [51, 44]], feet: [[50, 1.5], [50, 1.5]], elbow: [[35, 55], [35, 55]], knee: [[95, 30], [95, 30]], toe: [[6, -1.5], [6, -1.5]] };
+  var P = (o) => {
+    const two = (v) => v && typeof v[0] === "number" ? [v, v] : v;
+    const q = { ...STAND, ...o };
+    for (const k of ["hands", "feet", "elbow", "knee", "toe"]) q[k] = two(q[k]);
+    return q;
+  };
+  var LIE = { hip: [40, 5.5], torso: 0, feet: [22, 1.5], knee: [30, 45], toe: [-6, -1.5] };
+  var MOVES = {
+    pushup: {
+      cue: "Hands under shoulders, body in one straight line from head to heels. Lower your chest to just above the floor, then push back up.",
+      frames: [
+        P({ hip: [52, 19], torso: 24, hands: [80, 1.5], elbow: [60, 45], feet: [15, 4], knee: [40, -20], toe: [2, -4] }),
+        P({ hip: [54, 10], torso: 8, hands: [80, 1.5], elbow: [60, 45], feet: [15, 4], knee: [40, -20], toe: [2, -4] })
+      ]
+    },
+    floorPress: {
+      db: "end",
+      cue: "Lie on your back, knees bent, feet flat. Elbows start on the floor; press both dumbbells straight up over your chest, then lower slowly.",
+      frames: [
+        P({ ...LIE, hands: [68, 17], elbow: [55, -5] }),
+        P({ ...LIE, hands: [70, 34], elbow: [55, -5] })
+      ]
+    },
+    fly: {
+      db: "end",
+      cue: "Lie on your back, dumbbells together over your chest, slight bend in the elbows. Open your arms out wide to the sides like a big hug until your elbows touch the floor, then squeeze them back up.",
+      frames: [
+        P({ ...LIE, hands: [70, 34], elbow: [60, 30] }),
+        P({ ...LIE, hands: [71, 11], elbow: [60, 30] })
+      ]
+    },
+    overheadExt: {
+      db: "bar",
+      shared: true,
+      cue: "Hold one dumbbell with both hands straight above your head. Elbows point up and stay still; lower it behind your head, then straighten your arms.",
+      frames: [
+        P({ hands: [51, 101], elbow: [65, 90] }),
+        P({ hands: [41, 77], elbow: [65, 105] })
+      ]
+    },
+    kickback: {
+      db: "end",
+      cue: "Lean forward with a flat back, upper arm tucked against your side. Keep the upper arm still and straighten your arm back, then bend it again.",
+      frames: [
+        P({ hip: [45, 38], torso: 20, hands: [59, 33], elbow: [55, 60], feet: [[40, 1.5], [56, 1.5]] }),
+        P({ hip: [45, 38], torso: 20, hands: [45, 44], elbow: [55, 60], feet: [[40, 1.5], [56, 1.5]] })
+      ]
+    },
+    oneArmRow: {
+      db: "end",
+      oneSide: true,
+      cue: "Staggered stance, free hand on your front knee, flat back. Pull the dumbbell up to your hip with your elbow going back, then lower. Switch sides.",
+      frames: [
+        P({ hip: [42, 37], torso: 22, hands: [[69, 20], [65, 23]], elbow: [[85, 35], [85, 40]], feet: [[30, 1.5], [60, 1.5]] }),
+        P({ hip: [42, 37], torso: 22, hands: [[57, 40], [65, 23]], elbow: [[55, 70], [85, 40]], feet: [[30, 1.5], [60, 1.5]] })
+      ]
+    },
+    bentRow: {
+      db: "end",
+      cue: "Hinge forward with a flat back, knees soft. Pull both dumbbells to your stomach, squeezing your shoulder blades together, then lower.",
+      frames: [
+        P({ hip: [42, 38], torso: 28, hands: [67, 24], elbow: [85, 40], feet: [46, 1.5] }),
+        P({ hip: [42, 38], torso: 28, hands: [56, 42], elbow: [50, 75], feet: [46, 1.5] })
+      ]
+    },
+    reverseFly: {
+      db: "end",
+      cue: "Hinge forward, arms hanging with a slight bend. Raise your arms out to the sides up to shoulder height (like wings), squeezing your upper back, then lower.",
+      frames: [
+        P({ hip: [42, 38], torso: 20, hands: [69, 21], elbow: [85, 35], feet: [46, 1.5] }),
+        P({ hip: [42, 38], torso: 20, hands: [64, 47], elbow: [62, 72], feet: [46, 1.5] })
+      ]
+    },
+    curl: {
+      db: "end",
+      cue: "Stand tall, palms facing forward, elbows pinned to your sides. Curl the dumbbells up to your shoulders, then lower slowly all the way.",
+      frames: [
+        P({ hands: [51, 44], elbow: [35, 55] }),
+        P({ hands: [57, 68], elbow: [48, 35] })
+      ]
+    },
+    hammer: {
+      db: "bar",
+      cue: "Like a curl, but palms face each other the whole time (as if holding a hammer). Elbows stay at your sides.",
+      frames: [
+        P({ hands: [51, 44], elbow: [35, 55] }),
+        P({ hands: [57, 68], elbow: [48, 35] })
+      ]
+    },
+    gobletSquat: {
+      db: "bar",
+      shared: true,
+      cue: "Hold one dumbbell upright against your chest. Sit back and down until your thighs are about level with the floor, chest up, heels down, then stand.",
+      frames: [
+        P({ hip: [48, 42], torso: 88, hands: [56, 64], elbow: [52, 45] }),
+        P({ hip: [37, 22], torso: 70, hands: [54, 43], elbow: [50, 25] })
+      ]
+    },
+    rdl: {
+      db: "end",
+      cue: "Soft knees. Push your hips back and slide the dumbbells down the front of your legs with a flat back until you feel your hamstrings stretch, then drive your hips forward to stand.",
+      frames: [
+        P({ hip: [48, 42], hands: [50, 44] }),
+        P({ hip: [38, 39], torso: 15, hands: [66, 18], elbow: [85, 30] })
+      ]
+    },
+    reverseLunge: {
+      db: "end",
+      oneSide: true,
+      cue: "Step one foot back and lower until your back knee nearly touches the floor; front knee stays over your foot. Push through the front heel to stand. Switch legs.",
+      frames: [
+        P({ hip: [50, 42], hands: [51, 44], feet: [[50, 1.5], [52, 1.5]] }),
+        P({ hip: [42, 23], torso: 88, hands: [44, 25], elbow: [30, 40], feet: [[19, 4], [58, 1.5]], knee: [[35, -15], [95, 30]], toe: [[3, -4], [6, -1.5]] })
+      ]
+    },
+    glutebridge: {
+      cue: "Lie on your back, knees bent, feet flat near your bum. Squeeze your glutes and lift your hips until you are straight from knees to shoulders. Pause, then lower slowly.",
+      frames: [
+        P({ ...LIE, hip: [45, 5.5], feet: [27, 1.5], hands: [46, 2], elbow: [60, 10] }),
+        P({ ...LIE, hip: [45, 20], torso: -28, feet: [27, 1.5], hands: [46, 2], elbow: [60, 10] })
+      ]
+    },
+    calfRaise: {
+      db: "end",
+      cue: "Stand tall, dumbbells by your sides. Rise up onto your toes as high as you can, pause, then lower your heels slowly.",
+      frames: [
+        P({}),
+        P({ hip: [50, 48], hands: [51, 50], feet: [50, 7.5], toe: [4, -7.5] })
+      ]
+    },
+    plank: {
+      hold: true,
+      cue: "Forearms on the floor, elbows under your shoulders, body in one straight line. Squeeze your glutes and stomach and hold \u2014 no sagging hips.",
+      frames: [
+        P({ hip: [55, 11], torso: 13, hands: [98, 1.5], elbow: [84, -20], feet: [15, 4], knee: [40, -20], toe: [2, -4] }),
+        P({ hip: [55, 11.6], torso: 12, hands: [98, 1.5], elbow: [84, -20], feet: [15, 4], knee: [40, -20], toe: [2, -4] })
+      ]
+    },
+    deadBug: {
+      oneSide: true,
+      cue: "Lie on your back, arms straight up, knees bent over your hips. Slowly lower one arm overhead and the opposite leg out straight, keeping your lower back pressed down. Return and switch.",
+      frames: [
+        P({ ...LIE, hands: [70, 34], elbow: [60, 40], feet: [21, 25], knee: [40, 60], toe: [0, 5] }),
+        P({ ...LIE, hands: [[98, 8], [70, 34]], elbow: [[85, 40], [60, 40]], feet: [[21, 25], [0, 9]], knee: [[40, 60], [20, 30]], toe: [[0, 5], [-1, 5]] })
+      ]
+    },
+    legRaise: {
+      cue: "Lie on your back, legs straight, lower back pressed into the floor. Lift your legs up to vertical, then lower them slowly without touching the floor.",
+      frames: [
+        P({ ...LIE, hands: [42, 2], elbow: [60, 10], feet: [0, 8], knee: [20, 30], toe: [-1, 5] }),
+        P({ ...LIE, hands: [42, 2], elbow: [60, 10], feet: [39, 46], knee: [60, 25], toe: [5, 1] })
+      ]
+    },
+    bicycle: {
+      oneSide: true,
+      cue: "Lie back with shoulders lifted, hands lightly behind your head. Bring one knee in while twisting the opposite elbow towards it, other leg straight. Switch sides in a pedalling motion.",
+      frames: [
+        P({ ...LIE, torso: 28, hands: [76, 27], elbow: [72, 45], feet: [[27, 22], [3, 12]], knee: [[50, 50], [20, 40]], toe: [[5, 2], [-1, 5]] }),
+        P({ ...LIE, torso: 28, hands: [76, 27], elbow: [72, 45], feet: [[3, 12], [27, 22]], knee: [[20, 40], [50, 50]], toe: [[-1, 5], [5, 2]] })
+      ]
+    },
+    russianTwist: {
+      db: "bar",
+      shared: true,
+      cue: "Sit leaning back with knees bent and feet lifted. Hold one dumbbell with both hands and twist your shoulders to bring it beside one hip, then the other.",
+      frames: [
+        P({ hip: [40, 5.5], torso: 118, hands: [40, 13], elbow: [25, 15], feet: [64, 10], knee: [50, 45], toe: [5, 2] }),
+        P({ hip: [40, 5.5], torso: 118, hands: [45, 25], elbow: [30, 10], feet: [64, 10], knee: [50, 45], toe: [5, 2] })
+      ]
+    }
+  };
+  var BY_ID = { ct1: "pushup", ct2: "floorPress", ct3: "fly", ct4: "overheadExt", ct5: "kickback", bb1: "oneArmRow", bb2: "bentRow", bb3: "reverseFly", bb4: "curl", bb5: "hammer", lg1: "gobletSquat", lg2: "rdl", lg3: "reverseLunge", lg4: "glutebridge", lg5: "calfRaise", co1: "plank", co2: "deadBug", co3: "legRaise", co4: "bicycle", co5: "russianTwist" };
+  var BY_NAME = [[/push.?up/, "pushup"], [/floor press|bench press|chest press/, "floorPress"], [/fly|flye/, (n) => /reverse|rear/.test(n) ? "reverseFly" : "fly"], [/overhead.*(tricep|extension)|skull|french press/, "overheadExt"], [/kick.?back/, "kickback"], [/one.?arm.*row|single.?arm.*row/, "oneArmRow"], [/row/, "bentRow"], [/hammer/, "hammer"], [/curl/, "curl"], [/goblet|squat/, "gobletSquat"], [/romanian|rdl|deadlift/, "rdl"], [/lunge|split squat/, "reverseLunge"], [/bridge|hip thrust/, "glutebridge"], [/calf/, "calfRaise"], [/plank/, "plank"], [/dead.?bug/, "deadBug"], [/leg raise/, "legRaise"], [/bicycle/, "bicycle"], [/russian|twist/, "russianTwist"]];
+  function moveFor(ex) {
+    if (!ex) return null;
+    const name = String(ex.name || ex.exName || "").toLowerCase();
+    for (const [re, k] of BY_NAME) if (re.test(name)) return typeof k === "function" ? k(name) : k;
+    const id = ex.id || ex.exId;
+    return BY_ID[id] || null;
+  }
+  var NS = "http://www.w3.org/2000/svg";
+  var el = (tag, attrs) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  };
+  var lerp = (a, b, t) => a + (b - a) * t;
+  var lerp2 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
+  function solve(p) {
+    const hip = p.hip, tr = rad(p.torso);
+    const sh = [hip[0] + L2.torso * Math.cos(tr), hip[1] + L2.torso * Math.sin(tr)];
+    const head = [sh[0] + L2.neck * Math.cos(tr), sh[1] + L2.neck * Math.sin(tr)];
+    const arms = [0, 1].map((i) => {
+      const [e, h2] = ik(sh, p.hands[i], L2.upper, L2.fore, p.elbow[i]);
+      return { a: sh, j: e, b: h2 };
+    });
+    const legs = [0, 1].map((i) => {
+      const [k, f] = ik(hip, p.feet[i], L2.thigh, L2.shin, p.knee[i]);
+      return { a: hip, j: k, b: f };
+    });
+    return { hip, sh, head, arms, legs, toe: p.toe };
+  }
+  function interp(A, B2, t) {
+    const two = (k) => [0, 1].map((i) => lerp2(A[k][i], B2[k][i], t));
+    return { hip: lerp2(A.hip, B2.hip, t), torso: lerp(A.torso, B2.torso, t), hands: two("hands"), feet: two("feet"), elbow: two("elbow"), knee: two("knee"), toe: two("toe") };
+  }
+  var live = /* @__PURE__ */ new Set();
+  var raf = 0;
+  function loop(now) {
+    for (const f of live) {
+      if (!f.svg.isConnected) {
+        live.delete(f);
+        continue;
+      }
+      f.draw(now);
+    }
+    raf = live.size ? requestAnimationFrame(loop) : 0;
+  }
+  function moveFigure(key, { size = "sm", period: period2 = 2600, frame = null } = {}) {
+    const m = MOVES[key];
+    if (!m) return null;
+    let x0 = Infinity, x1 = -Infinity, y1 = 0;
+    for (const fr of m.frames) {
+      const q = solve(fr);
+      for (const pt of [q.hip, q.sh, ...q.arms.flatMap((l) => [l.j, l.b]), ...q.legs.flatMap((l) => [l.j, l.b])]) {
+        x0 = Math.min(x0, pt[0]);
+        x1 = Math.max(x1, pt[0]);
+        y1 = Math.max(y1, pt[1]);
+      }
+      x0 = Math.min(x0, q.head[0] - L2.head);
+      x1 = Math.max(x1, q.head[0] + L2.head);
+      y1 = Math.max(y1, q.head[1] + L2.head, ...q.arms.map((l) => l.b[1] + 5));
+    }
+    const pad2 = 7, w0 = x1 - x0 + pad2 * 2, h0 = Math.max(y1 + pad2 + 3, 34);
+    const ratio = size === "lg" ? 1.25 : 1.4;
+    const W = Math.max(w0, h0 * ratio), Hh = W / ratio;
+    const vx = x0 - pad2 - (W - w0) / 2, vy = -Hh + 3;
+    const svg = el("svg", { viewBox: "".concat(vx.toFixed(1), " ").concat(vy.toFixed(1), " ").concat(W.toFixed(1), " ").concat(Hh.toFixed(1)), class: "movefig ".concat(size), role: "img", "aria-label": "Exercise demonstration" });
+    svg.appendChild(el("line", { x1: vx, y1: 0, x2: vx + W, y2: 0, class: "mf-ground" }));
+    const g = el("g", {});
+    svg.appendChild(g);
+    const Y = (p) => [p[0], -p[1]];
+    const seg2 = (a, b, cls) => {
+      const A2 = Y(a), B3 = Y(b);
+      return el("line", { x1: A2[0], y1: A2[1], x2: B3[0], y2: B3[1], class: cls });
+    };
+    const limb = (l, cls) => [seg2(l.a, l.j, cls), seg2(l.j, l.b, cls)];
+    const dumbbell = (hand, elbow, cls) => {
+      if (!m.db) return [];
+      const H = Y(hand);
+      if (m.db === "end") return [el("rect", { x: H[0] - 3, y: H[1] - 3, width: 6, height: 6, rx: 1.2, class: cls })];
+      const dx = hand[0] - elbow[0], dy = hand[1] - elbow[1], n = Math.hypot(dx, dy) || 1;
+      const px = -dy / n * 5, py = dx / n * 5;
+      const a = Y([hand[0] - px, hand[1] - py]), b = Y([hand[0] + px, hand[1] + py]);
+      return [el("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: "".concat(cls, " bar") }), el("rect", { x: a[0] - 2, y: a[1] - 2, width: 4, height: 4, class: cls }), el("rect", { x: b[0] - 2, y: b[1] - 2, width: 4, height: 4, class: cls })];
+    };
+    const foot = (leg, cls, toe) => seg2(leg.b, [leg.b[0] + toe[0], leg.b[1] + toe[1]], cls);
+    const render2 = (p) => {
+      const s2 = solve(p);
+      const parts = [];
+      parts.push(...limb(s2.legs[1], "mf-far"), foot(s2.legs[1], "mf-far", s2.toe[1]), ...limb(s2.arms[1], "mf-far"));
+      if (!m.shared) parts.push(...dumbbell(s2.arms[1].b, s2.arms[1].j, "mf-db far"));
+      parts.push(seg2(s2.hip, s2.sh, "mf-body"));
+      const H = Y(s2.head);
+      parts.push(el("circle", { cx: H[0], cy: H[1], r: L2.head, class: "mf-head" }));
+      parts.push(...limb(s2.legs[0], "mf-near"), foot(s2.legs[0], "mf-near", s2.toe[0]), ...limb(s2.arms[0], "mf-near"));
+      parts.push(...dumbbell(s2.arms[0].b, s2.arms[0].j, "mf-db"));
+      while (g.firstChild) g.removeChild(g.firstChild);
+      for (const x of parts) g.appendChild(x);
+    };
+    const [A, B2] = m.frames;
+    const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (frame != null) {
+      render2(frame ? B2 : A);
+      return svg;
+    }
+    if (reduce) {
+      render2(B2);
+      return svg;
+    }
+    const f = { svg, draw: (now) => {
+      const ph = now % period2 / period2;
+      let t;
+      if (ph < 0.15) t = 0;
+      else if (ph < 0.45) t = (ph - 0.15) / 0.3;
+      else if (ph < 0.6) t = 1;
+      else if (ph < 0.9) t = 1 - (ph - 0.6) / 0.3;
+      else t = 0;
+      t = t * t * (3 - 2 * t);
+      render2(interp(A, B2, t));
+    } };
+    render2(A);
+    live.add(f);
+    if (!raf) raf = requestAnimationFrame(loop);
+    return svg;
+  }
+  var videoUrl = (name) => "https://www.youtube.com/results?search_query=".concat(encodeURIComponent("how to do ".concat(name, " dumbbell proper form")));
+
   // js/ui/views/health.js
   var TABS3 = [["hydration", "Water"], ["fasting", "Fasting"], ["nutrition", "Food"], ["training", "Training"], ["body", "Body"], ["sleep", "Sleep"], ["activity", "Activity"], ["habits", "Habits"]];
   function healthView(root) {
@@ -3645,11 +3959,11 @@
     const f = A.activeFast();
     const today = app.today;
     const plannedTonight = A.plannedFastWindow(today);
-    const el = h("div", { class: "card" });
+    const el2 = h("div", { class: "card" });
     const draw = () => {
       const now = st.now();
       const s2 = fastState(f, now);
-      el.replaceChildren(...[
+      el2.replaceChildren(...[
         h("div", { class: "label" }, "Fasting"),
         f ? h(
           "div",
@@ -3689,11 +4003,11 @@
       ].filter(Boolean));
     };
     draw();
-    el.dataset.tickfn = "1";
-    el._tick = () => {
+    el2.dataset.tickfn = "1";
+    el2._tick = () => {
       if (f) draw();
     };
-    return el;
+    return el2;
   }
   function editFast(f) {
     const S = app.settings;
@@ -3985,24 +4299,24 @@
     (_b = (_a = app.ui).restTick) == null ? void 0 : _b.call(_a);
   }
   function restBanner() {
-    const el = h("div", { class: "card hero", style: { position: "sticky", top: "118px", zIndex: 5, display: "none" } });
+    const el2 = h("div", { class: "card hero", style: { position: "sticky", top: "118px", zIndex: 5, display: "none" } });
     const draw = () => {
       if (!restTimer) {
-        el.style.display = "none";
+        el2.style.display = "none";
         return;
       }
       const left = restTimer.end - app.store.now();
-      el.style.display = "";
+      el2.style.display = "";
       if (left <= 0) {
         beep("timer", app.settings.commander.sound);
         restTimer = null;
-        el.replaceChildren(h("div", { class: "acc" }, "Rest complete. Next set \u2014 good form."));
+        el2.replaceChildren(h("div", { class: "acc" }, "Rest complete. Next set \u2014 good form."));
         setTimeout(() => {
-          el.style.display = "none";
+          el2.style.display = "none";
         }, 3e3);
         return;
       }
-      el.replaceChildren(h("div", { class: "row between" }, h("div", null, h("div", { class: "label" }, "Rest"), h("div", { class: "timerbig" }, fmtClock(left))), h("div", { class: "row" }, h("button", { class: "btn sm", onclick: () => {
+      el2.replaceChildren(h("div", { class: "row between" }, h("div", null, h("div", { class: "label" }, "Rest"), h("div", { class: "timerbig" }, fmtClock(left))), h("div", { class: "row" }, h("button", { class: "btn sm", onclick: () => {
         restTimer.end += 3e4;
         draw();
       } }, "+30s"), h("button", { class: "btn sm ghost", onclick: () => {
@@ -4010,11 +4324,11 @@
         draw();
       } }, "Skip"))));
     };
-    el.dataset.tickfn = "1";
-    el._tick = draw;
+    el2.dataset.tickfn = "1";
+    el2._tick = draw;
     app.ui.restTick = draw;
     draw();
-    return el;
+    return el2;
   }
   function training(root) {
     var _a, _b, _c, _d;
@@ -4047,7 +4361,7 @@
         h("h3", null, tw ? tw.name : "Rest day \u2014 recovery counts"),
         rot.length ? h("div", { class: "small muted" }, "Rotation: ", rot.map((k, i) => h("span", { class: k === todayKey ? "acc" : "" }, (i ? " \u2192 " : "") + S.workoutTemplates[k].name)), ". Missed a day? It just waits for you.") : null,
         ((_d = ov == null ? void 0 : ov.flags) == null ? void 0 : _d.illness) ? h("div", { class: "badc small" }, "Illness flagged. Recovery is the assignment. Do not train through an injury.") : null,
-        tw ? h("div", { class: "list", style: { marginTop: "8px" } }, tw.exercises.map((e) => h("div", { class: "small", style: { padding: "4px 0" } }, "\u2022 ", e.name, h("span", { class: "muted" }, " \u2014 ".concat(repLabel(e)))))) : null,
+        tw ? h("div", { class: "list", style: { marginTop: "8px" } }, tw.exercises.map((e) => h("div", { class: "item", style: { minHeight: "44px", cursor: "pointer", gap: "10px" }, onclick: () => howTo(e) }, demoThumb(e), h("div", { class: "grow small" }, e.name, h("div", { class: "tiny muted" }, repLabel(e))), h("span", { class: "tiny acc" }, "How \u203A")))) : null,
         tw ? h("button", { class: "btn primary block", style: { marginTop: "10px" }, onclick: () => startWorkout(todayKey) }, doneToday.length ? "Do ".concat(tw.name, " again") : "Start ".concat(tw.name)) : null,
         h(
           "details",
@@ -4098,6 +4412,28 @@
     }));
     if (sub === "cardio") activity(root, true);
   }
+  function howTo(ex) {
+    const key = moveFor(ex);
+    const name = ex.name || ex.exName;
+    const fig = key ? moveFigure(key, { size: "lg" }) : null;
+    sheet(name, h(
+      "div",
+      null,
+      fig ? h("div", { class: "mfstage" }, fig) : h("p", { class: "small muted" }, "No demo drawn for this one yet."),
+      key ? h("p", { style: { marginTop: "10px" } }, MOVES[key].cue) : null,
+      h("p", { class: "tiny muted" }, repLabel(ex)),
+      h("a", { class: "btn block", href: videoUrl(name), target: "_blank", rel: "noopener noreferrer", style: { marginTop: "8px", textDecoration: "none" } }, "\u25B6 Watch a video (opens YouTube)")
+    ));
+  }
+  var demoThumb = (ex) => {
+    const k = moveFor(ex);
+    if (!k) return null;
+    const f = moveFigure(k, { size: "sm" });
+    return h("button", { class: "mfbtn", "aria-label": "How to do ".concat(ex.name || ex.exName), onclick: (e) => {
+      e.stopPropagation();
+      howTo(ex);
+    } }, f);
+  };
   function repLabel(e) {
     const unit = e.unit === "sec" ? " (hold)" : "";
     const reps = e.toFailure || e.repMin == null ? "to failure" + unit : "".concat(e.repMin, "\u2013").concat(e.repMax).concat(e.unit === "sec" ? "s" : "");
@@ -4292,7 +4628,7 @@
       "div",
       { class: "card hero" },
       h("div", { class: "row between" }, h("div", null, h("div", { class: "label" }, "Workout"), h("h3", { style: { margin: 0 } }, w.name)), h("div", { class: "big" }, elapsedEl)),
-      h("div", { class: "row between", style: { marginTop: "6px" } }, h("div", { class: "small muted" }, "Each exercise: sets to failure, good form. Tick it when done."), countEl)
+      h("div", { class: "row between", style: { marginTop: "6px" } }, h("div", { class: "small muted" }, "Each exercise: sets to failure, good form. Tick it when done. Tap a figure to see how."), countEl)
     ));
     root.append(h("div", { class: "card" }, h("div", { class: "list" }, exs.map((ex) => {
       const rows = w.sets.filter((s2) => s2.exId === ex.id);
@@ -4317,7 +4653,10 @@
           save2();
         } });
       })));
-      return h("div", { class: "item", style: { alignItems: "flex-start" } }, chk, h("div", { class: "grow" }, h("div", { style: { fontWeight: 600 } }, name), h("div", { class: "tiny muted" }, repLabel(ex)), reps));
+      return h("div", { class: "item", style: { alignItems: "flex-start" } }, chk, h("div", { class: "grow" }, h("div", { style: { fontWeight: 600 } }, name), h("div", { class: "tiny muted" }, repLabel(ex), " \xB7 ", h("a", { href: "#", onclick: (e) => {
+        e.preventDefault();
+        howTo(ex);
+      } }, "how to")), reps), demoThumb(ex));
     }))));
     root.append(h(
       "div",
@@ -4330,7 +4669,7 @@
   }
   function body(root) {
     var _a, _b;
-    const S = app.settings, st = app.store, P = S.profile;
+    const S = app.settings, st = app.store, P2 = S.profile;
     if (!S.modules.body) {
       root.append(h("div", { class: "card" }, "Body metrics disabled in Settings."));
       return;
@@ -4338,15 +4677,15 @@
     const ents = st.all("body").sort((a, b2) => a.date < b2.date ? -1 : 1);
     const w = ents.filter((e) => isNum(e.weightKg)).map((e) => ({ date: e.date, value: e.weightKg }));
     const avg = rollingAvg(w, 7);
-    const latest = (_b = (_a = w[w.length - 1]) == null ? void 0 : _a.value) != null ? _b : P.startWeightKg;
-    const age = P.ageAtStart != null ? P.ageAtStart + Math.floor(daysBetween(S.campaignStart, app.today) / 365.25) : null;
-    const b = S.modules.bmi ? bmi(latest, P.heightCm) : null;
-    const rmr = mifflin(latest, P.heightCm, age, P.sex || "male");
+    const latest = (_b = (_a = w[w.length - 1]) == null ? void 0 : _a.value) != null ? _b : P2.startWeightKg;
+    const age = P2.ageAtStart != null ? P2.ageAtStart + Math.floor(daysBetween(S.campaignStart, app.today) / 365.25) : null;
+    const b = S.modules.bmi ? bmi(latest, P2.heightCm) : null;
+    const rmr = mifflin(latest, P2.heightCm, age, P2.sex || "male");
     root.append(
       h(
         "div",
         { class: "grid g2" },
-        h("div", { class: "stat" }, h("div", { class: "label" }, "7-day avg weight"), h("div", { class: "v" }, avg.length ? "".concat(round(avg[avg.length - 1].avg, 1), " kg") : P.startWeightKg ? "".concat(P.startWeightKg, " kg (baseline)") : "Unset")),
+        h("div", { class: "stat" }, h("div", { class: "label" }, "7-day avg weight"), h("div", { class: "v" }, avg.length ? "".concat(round(avg[avg.length - 1].avg, 1), " kg") : P2.startWeightKg ? "".concat(P2.startWeightKg, " kg (baseline)") : "Unset")),
         h("div", { class: "stat" }, h("div", { class: "label" }, "Latest waist"), h("div", { class: "v" }, (() => {
           const x = ents.filter((e) => isNum(e.waistCm)).pop();
           return x ? "".concat(x.waistCm, " cm") : "Unset";
@@ -4555,13 +4894,13 @@
     const clockEl = h("span", { class: "mono" }, localTime(store.now(), S.tz));
     app.ui.tick = () => {
       clockEl.textContent = localTime(store.now(), S.tz);
-      document.querySelectorAll("[data-timer]").forEach((el) => {
-        const o = store.get("occurrences", el.dataset.timer);
-        if (o == null ? void 0 : o.timerStartTs) el.textContent = fmtClock((o.elapsedMs || 0) + store.now() - o.timerStartTs);
+      document.querySelectorAll("[data-timer]").forEach((el2) => {
+        const o = store.get("occurrences", el2.dataset.timer);
+        if (o == null ? void 0 : o.timerStartTs) el2.textContent = fmtClock((o.elapsedMs || 0) + store.now() - o.timerStartTs);
       });
-      document.querySelectorAll("[data-tickfn]").forEach((el) => {
+      document.querySelectorAll("[data-tickfn]").forEach((el2) => {
         var _a2;
-        return (_a2 = el._tick) == null ? void 0 : _a2.call(el);
+        return (_a2 = el2._tick) == null ? void 0 : _a2.call(el2);
       });
     };
     const day = campaignDay(S.campaignStart, date);
@@ -5323,28 +5662,28 @@
   }
   function reportView(r) {
     const S = app.settings;
-    const L2 = (k, v) => h("tr", null, h("td", null, k), h("td", { class: "n" }, v));
+    const L3 = (k, v) => h("tr", null, h("td", null, k), h("td", { class: "n" }, v));
     return h(
       "div",
       null,
       h(
         "table",
         { class: "t" },
-        L2("Days with data", "".concat(r.days, "/7")),
-        L2("Planned / completed / excused+moved", "".concat(r.s.total, " / ").concat(r.s.complete, " / ").concat(r.s.excused + r.s.deferred + r.s.na)),
-        L2("Execution", r.s.pct == null ? "N/A" : r.s.pct + "%"),
-        L2("Workouts", "".concat(r.wk, " / ").concat(S.targets.strengthPerWeek)),
-        L2("Hydration target days", "".concat(r.hyd, " / ").concat(r.days)),
-        L2("Food logged days", r.food ? "".concat(r.food) : "Not logged"),
-        L2("Avg sleep", r.sleepAvg == null ? "Insufficient data" : "".concat(round(r.sleepAvg, 1), " h")),
-        L2("Income / spend", r.cf.count ? "".concat(money(r.cf.income), " / ").concat(money(r.cf.netSpend)) : "No data"),
-        L2("Cars sold (realised)", r.carsSold),
-        L2("Business net (realised)", money(r.biz.net)),
-        L2("Hours by activity", Object.entries(r.hours).map(([k, v]) => "".concat(k, " ").concat(round(v, 1))).join(", ") || "\u2014"),
-        L2("Upcoming deadlines", r.deadlines.map((a) => "".concat(a.title, " (").concat(a.due, ")")).join("; ") || "None entered"),
-        L2("Household overdue", r.overdueHh),
-        L2("Family activities logged", r.fam),
-        L2("Date night completed", r.dates)
+        L3("Days with data", "".concat(r.days, "/7")),
+        L3("Planned / completed / excused+moved", "".concat(r.s.total, " / ").concat(r.s.complete, " / ").concat(r.s.excused + r.s.deferred + r.s.na)),
+        L3("Execution", r.s.pct == null ? "N/A" : r.s.pct + "%"),
+        L3("Workouts", "".concat(r.wk, " / ").concat(S.targets.strengthPerWeek)),
+        L3("Hydration target days", "".concat(r.hyd, " / ").concat(r.days)),
+        L3("Food logged days", r.food ? "".concat(r.food) : "Not logged"),
+        L3("Avg sleep", r.sleepAvg == null ? "Insufficient data" : "".concat(round(r.sleepAvg, 1), " h")),
+        L3("Income / spend", r.cf.count ? "".concat(money(r.cf.income), " / ").concat(money(r.cf.netSpend)) : "No data"),
+        L3("Cars sold (realised)", r.carsSold),
+        L3("Business net (realised)", money(r.biz.net)),
+        L3("Hours by activity", Object.entries(r.hours).map(([k, v]) => "".concat(k, " ").concat(round(v, 1))).join(", ") || "\u2014"),
+        L3("Upcoming deadlines", r.deadlines.map((a) => "".concat(a.title, " (").concat(a.due, ")")).join("; ") || "None entered"),
+        L3("Household overdue", r.overdueHh),
+        L3("Family activities logged", r.fam),
+        L3("Date night completed", r.dates)
       ),
       h("div", { class: "commander", style: { marginTop: "10px" } }, h("div", { class: "badge" }, "CO"), h("div", null, h("div", { class: "label" }, "Adjustments"), r.adj.map((a) => h("div", { class: "small" }, "\u2022 ", a))))
     );
@@ -5496,7 +5835,7 @@
     } }, "Save"));
   }
   function profile(root) {
-    const S = app.settings, P = S.profile;
+    const S = app.settings, P2 = S.profile;
     root.append(formCard("Owner profile", [
       { key: "ownerName", label: "Name", type: "text" },
       { key: "ageAtStart", label: "Age at campaign start", type: "number" },
@@ -5508,7 +5847,7 @@
       { key: "fitnessGoal", label: "Fitness goal", type: "textarea" },
       { key: "trainingBackground", label: "Training background", type: "text" },
       { key: "partnerName", label: "Partner name (optional)", type: "text" }
-    ], { ownerName: S.ownerName, ...P }, async (v) => {
+    ], { ownerName: S.ownerName, ...P2 }, async (v) => {
       const { ownerName, ...p } = v;
       await app.store.saveSettings((s2) => {
         s2.ownerName = ownerName;
