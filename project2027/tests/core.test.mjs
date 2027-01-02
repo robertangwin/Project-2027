@@ -465,3 +465,17 @@ test('calendar export: weekly recurring events with alerts, Adelaide timezone', 
   const neutral = buildIcs(store.settings, { mode: 'all', neutral: true, startDate: '2027-01-01' }).text;
   assert.ok(!/fuck/i.test(neutral));
 });
+
+test('every default exercise has a how-to demo; renamed exercises still match by name', async () => {
+  const { moveFor, MOVES } = await import('../js/ui/moves.js');
+  const { defaultWorkouts } = await import('../js/core/defaults.js');
+  for (const w of Object.values(defaultWorkouts())) for (const e of w.exercises) {
+    const k = moveFor(e);
+    assert.ok(k && MOVES[k] && MOVES[k].cue, `${e.name} has a demo`);
+    assert.equal(MOVES[k].frames.length, 2);
+  }
+  assert.equal(moveFor({ id: 'x', name: 'Incline push-ups' }), 'pushup');
+  assert.equal(moveFor({ id: 'x', name: 'Rear delt fly' }), 'reverseFly');
+  assert.equal(moveFor({ id: 'bb4', name: 'Zottman curl' }), 'curl');
+  assert.equal(moveFor({ id: 'x', name: 'Something new' }), null);
+});

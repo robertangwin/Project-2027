@@ -87,6 +87,10 @@ with sync_playwright() as p:
     # Workout flow: quick rotation workout, one tick per exercise, finishes itself
     page.goto(BASE + '#/health/training'); page.wait_for_timeout(300)
     check('Chest & triceps' in page.inner_text('main'), 'rotation shows today\'s workout')
+    check(len(page.query_selector_all('main svg.movefig')) == 5, 'demo figure for each exercise')
+    page.click('.item:has-text("Push-ups")'); page.wait_for_timeout(300)
+    check(page.is_visible('.sheet svg.movefig.lg') and 'youtube.com' in (page.get_attribute('.sheet a.btn', 'href') or ''), 'how-to sheet with demo and video link')
+    page.keyboard.press('Escape'); page.wait_for_timeout(200)
     page.click('button:has-text("Start Chest & triceps")'); page.wait_for_timeout(400)
     checks = page.query_selector_all('main .card .item .check')
     check(len(checks) == 5, f'quick workout lists 5 exercises ({len(checks)})')
